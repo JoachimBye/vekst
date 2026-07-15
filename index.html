@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eceae4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Vekst">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Vekst</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..600&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f7f5f0; --page:#eceae4; --ink:#26231e; --card:#fffdf9;
+  --line:#e8e3d8; --line2:#f0ece2; --mut:#6d675c; --mut2:#8a8578; --mut3:#9a9486;
+  --faint:#b3ac9c; --sage:#5d7a63; --green:#3d5a45; --green-dk:#2a4030;
+  --chip:#cfc9bb; --pill:#efece4; --tint:#eef1ea;
+  --pt:max(34px, calc(env(safe-area-inset-top, 0px) + 10px));
+  --pb:max(24px, calc(env(safe-area-inset-bottom, 0px) + 10px));
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--page);font-family:'Schibsted Grotesk',system-ui,sans-serif;color:var(--ink);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent}
+button{font-family:inherit;cursor:pointer;color:inherit;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,-6px)}to{opacity:1;transform:translate(-50%,0)}}
+
+#frame{min-height:100dvh;display:flex;justify-content:center}
+#app{position:relative;width:100%;max-width:430px;height:100dvh;background:var(--bg);display:flex;flex-direction:column;overflow:hidden}
+@media (min-width:500px){
+  #frame{align-items:center;padding:24px}
+  #app{height:min(860px, calc(100dvh - 48px));border-radius:34px;border:1px solid #e0dbcd;box-shadow:0 30px 80px rgba(38,35,30,.16)}
+}
+#view{flex:1;display:flex;flex-direction:column;min-height:0}
+.screen{flex:1;display:flex;flex-direction:column;min-height:0}
+.screen.anim{animation:fadeUp .3s ease}
+
+#toast{position:absolute;top:calc(var(--pt) + 22px);left:50%;transform:translateX(-50%);z-index:40;background:var(--ink);color:var(--bg);font-size:13px;font-weight:500;padding:9px 16px;border-radius:999px;white-space:nowrap;box-shadow:0 6px 20px rgba(38,35,30,.25);pointer-events:none;opacity:0}
+#toast.show{opacity:1;animation:toastIn .25s ease}
+
+/* --- typography helpers --- */
+.kicker{font:600 12px/1 'Schibsted Grotesk',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--mut2)}
+.serif{font-family:'Newsreader',serif;font-weight:400}
+
+/* --- buttons --- */
+.btn-dark,.btn-green{border:none;color:#f7f5f0;font:600 15px 'Schibsted Grotesk',sans-serif;padding:16px;border-radius:999px;width:100%;transition:background .15s ease}
+.btn-dark{background:var(--ink)}
+.btn-dark:hover{background:var(--green)}
+.btn-green{background:var(--green)}
+.btn-green:hover{background:var(--green-dk)}
+.btn-ghost{border:none;background:none;color:var(--mut2);font:500 13px 'Schibsted Grotesk',sans-serif;padding:6px}
+
+/* --- onboarding --- */
+.ob{flex:1;display:flex;flex-direction:column;min-height:0;padding:var(--pt) 28px 30px;overflow-y:auto}
+.dots{display:flex;gap:6px}
+.dot{width:8px;height:5px;border-radius:3px;background:#ddd6c6;transition:all .25s ease}
+.dot.on{width:26px;background:var(--green)}
+.ob h2{margin:26px 0 6px;font-family:'Newsreader',serif;font-weight:400;font-size:28px;line-height:1.2}
+.ob .desc{margin:0 0 18px;font-size:13.5px;line-height:1.55;color:var(--mut)}
+.hero{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:14px}
+.wordmark{font:500 12px/1 'Schibsted Grotesk',sans-serif;letter-spacing:.22em;text-transform:uppercase;color:var(--mut2)}
+.hero h1{margin:0;font-family:'Newsreader',serif;font-weight:400;font-size:40px;line-height:1.15;letter-spacing:-.01em}
+.hero h1 em{color:var(--green)}
+.hero p{margin:6px auto 0;max-width:270px;font-size:14.5px;line-height:1.6;color:var(--mut)}
+.ob-foot{margin:14px 0 0;text-align:center;font-size:11.5px;color:var(--mut3)}
+.ob-cta{margin-top:auto;display:flex;flex-direction:column;gap:10px;padding-top:18px}
+.chips{display:flex;flex-wrap:wrap;gap:9px}
+.chip{font:500 14px 'Schibsted Grotesk',sans-serif;padding:11px 16px;border-radius:999px;border:1.5px solid var(--chip);background:transparent;color:var(--mut);transition:all .15s ease}
+.chip.on{border-color:var(--sage);background:var(--sage);color:#fff}
+.infobox{margin:16px 2px 0;padding:13px 16px;background:var(--tint);border-radius:14px;font-size:12.5px;line-height:1.5;color:var(--green)}
+
+/* --- list cards --- */
+.list-card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.list-row{display:flex;align-items:center;gap:14px;width:100%;padding:13px 16px;background:none;border:none;border-bottom:1px solid var(--line2);text-align:left;transition:background .12s ease}
+.list-row:last-child{border-bottom:none}
+.list-row:hover{background:#fbf8f1}
+.list-row.lg{padding:14px 16px}
+.check{flex:none;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;border:1.5px solid var(--chip);background:transparent;color:#fff;transition:all .18s ease}
+.check.on{border-color:var(--sage);background:var(--sage)}
+.check.lg{width:26px;height:26px;font-size:13px}
+.grow{flex:1;min-width:0;display:flex;flex-direction:column}
+.row-name{font-size:14.5px;font-weight:500}
+.row-name.lg{font-size:15px}
+.row-sub{font-size:12px;color:var(--mut3)}
+.row-side{font-size:13px;color:var(--mut3)}
+.vote{font-family:'Newsreader',serif;font-style:italic;font-size:13px;color:var(--sage)}
+
+/* --- hjem --- */
+.scroll{flex:1;overflow-y:auto;padding:var(--pt) 24px 20px}
+.top-row{display:flex;justify-content:space-between;align-items:baseline}
+.date-label{font:500 13px/1 'Schibsted Grotesk',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--mut2)}
+.brand{font-family:'Newsreader',serif;font-style:italic;font-size:15px;color:var(--sage)}
+.h-page{margin:10px 0 0;font-family:'Newsreader',serif;font-weight:400;font-size:30px;line-height:1.2;letter-spacing:-.01em}
+.ident-line{margin:2px 0 0;font-size:14px;line-height:1.5;color:var(--mut)}
+.ident-line em{font-family:'Newsreader',serif;color:var(--green)}
+.sec{margin-top:22px;display:flex;justify-content:space-between;align-items:baseline}
+.sec .count{font-size:12px;color:var(--sage);font-weight:600}
+.sec .amt{font-size:12px;color:var(--mut)}
+.mt10{margin-top:10px}
+.exp-card{margin-top:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:2px 16px}
+.exp-row{display:flex;justify-content:space-between;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line2);font-size:14px}
+.exp-row:last-child{border-bottom:none}
+.exp-cat{font-size:11.5px;color:var(--faint)}
+.exp-amt{color:var(--mut)}
+.empty-dash{display:block;width:100%;margin-top:10px;border:1.5px dashed #d5cfc0;border-radius:16px;padding:16px;text-align:center;font-size:13px;color:var(--mut3);background:none}
+.saved-card{margin-top:12px;background:var(--tint);border-radius:16px;padding:14px 16px;display:flex;gap:12px;align-items:center}
+.saved-card .t{font-size:13px;font-weight:600;color:var(--green)}
+.saved-card .s{font-size:12px;line-height:1.45;color:#6d7a68}
+.prompt-card{display:block;width:100%;margin-top:12px;background:var(--tint);border:none;border-radius:16px;padding:14px 16px;text-align:left;transition:background .15s ease}
+.prompt-card:hover{background:#e4e9de}
+.prompt-card .t{font-size:13px;font-weight:600;color:var(--green)}
+.prompt-card .s{font-size:12px;line-height:1.45;color:#6d7a68}
+.quote{margin:26px 10px 6px;font-family:'Newsreader',serif;font-style:italic;font-size:14px;line-height:1.55;color:var(--mut2);text-align:center}
+.quote small{font-size:11px;font-style:normal}
+
+/* --- logg --- */
+.logg-head{padding:var(--pt) 24px 0;display:flex;align-items:center;justify-content:space-between}
+.logg-head h1{margin:0;font-family:'Newsreader',serif;font-weight:400;font-size:24px}
+.close{border:none;background:var(--pill);color:var(--mut);width:32px;height:32px;border-radius:50%;font-size:14px;display:flex;align-items:center;justify-content:center}
+.seg{margin:16px 24px 0;display:flex;background:var(--pill);border-radius:999px;padding:4px}
+.seg button{flex:1;border:none;font:600 13.5px 'Schibsted Grotesk',sans-serif;padding:9px;border-radius:999px;background:transparent;color:var(--mut2)}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.kjop{flex:1;display:flex;flex-direction:column;min-height:0;padding:10px 24px 26px;overflow-y:auto}
+.amount{text-align:center;padding:18px 0 6px;font-family:'Newsreader',serif;font-weight:300;font-size:46px;line-height:1;-webkit-user-select:none;user-select:none}
+.amount .unit{font-size:20px;color:var(--faint)}
+.cats{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;padding:8px 0 4px}
+.cat-chip{font:500 12.5px 'Schibsted Grotesk',sans-serif;padding:8px 14px;border-radius:999px;border:1.5px solid var(--chip);background:transparent;color:var(--mut);transition:all .15s ease}
+.cat-chip.on{border-color:var(--ink);background:var(--ink);color:#f7f5f0}
+.pad{margin-top:auto;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pad button{border:1px solid var(--line);background:var(--card);border-radius:14px;font:500 20px 'Schibsted Grotesk',sans-serif;color:var(--ink);padding:13px 0;transition:background .12s ease}
+.pad button:hover{background:var(--line2)}
+.kjop .btn-dark{margin-top:12px;padding:15px}
+.valg{flex:1;display:flex;flex-direction:column;min-height:0;padding:18px 24px 26px;overflow-y:auto}
+.valg .desc{margin:0 0 14px;font-size:13.5px;line-height:1.55;color:var(--mut)}
+.plus{font:600 14px 'Schibsted Grotesk',sans-serif;color:var(--green)}
+.confirm{margin-top:14px;background:var(--green);color:#f2f4ee;border-radius:16px;padding:16px 18px;animation:fadeUp .3s ease}
+.confirm .t{font-size:13px;font-weight:600}
+.confirm .s{margin-top:4px;font-family:'Newsreader',serif;font-style:italic;font-size:15px;line-height:1.5}
+.valg-foot{margin:auto 8px 0;padding-top:16px;font-size:12px;line-height:1.5;color:var(--mut3);text-align:center}
+
+/* --- innsikt --- */
+.panel{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.panel.first{margin-top:18px}
+.panel.green{background:var(--tint);border:none}
+.panel-head{display:flex;justify-content:space-between;align-items:baseline}
+.panel-side{font-family:'Newsreader',serif;font-style:italic;font-size:13px;color:var(--sage)}
+.panel-side.plain{font-family:'Schibsted Grotesk',sans-serif;font-style:normal;font-size:12px;color:var(--mut)}
+.vg{margin-top:12px;display:flex;flex-direction:column;gap:10px}
+.vg-row{display:flex;align-items:center;gap:10px}
+.vg-name{width:96px;font-size:12px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vg-cells{flex:1;display:flex;justify-content:space-between}
+.vg-cell{width:18px;height:18px;border-radius:50%}
+.vg-day{width:18px;text-align:center;font-size:10px;color:var(--faint)}
+.bars{margin-top:14px;display:flex;justify-content:space-between;align-items:flex-end;height:76px}
+.bar-col{display:flex;flex-direction:column;align-items:center;gap:5px}
+.bar-pair{display:flex;align-items:flex-end;gap:3px;height:58px}
+.bar{width:9px;border-radius:4px 4px 2px 2px}
+.bar.spent{background:#ddd6c6}
+.bar.saved{background:var(--sage)}
+.bar-day{font-size:10px;color:var(--faint)}
+.legend{margin-top:12px;display:flex;gap:16px;font-size:11.5px;color:var(--mut2)}
+.sw{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px}
+.pace-text{margin-top:8px;font-size:13px;line-height:1.5;color:var(--green)}
+.projrow{display:flex;justify-content:space-between;margin-top:8px;font-size:11.5px;color:#6d7a68}
+.projrow b{color:var(--green)}
+.projrow .mid{text-align:center}
+.projrow .end{text-align:right}
+
+/* --- konto --- */
+.fields{display:flex;flex-direction:column;gap:10px;margin-top:6px;text-align:left}
+.field{width:100%;padding:14px 16px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);font:500 16px 'Schibsted Grotesk',sans-serif;color:var(--ink)}
+.field:focus{outline:none;border-color:var(--sage)}
+.field::placeholder{color:var(--faint)}
+.account-line{margin:14px 10px 4px;font-size:12px;line-height:1.5;color:var(--mut3);text-align:center}
+.link-btn{border:none;background:none;padding:0;font:600 12px 'Schibsted Grotesk',sans-serif;color:var(--green);text-decoration:underline;text-underline-offset:2px}
+
+/* --- tab bar --- */
+.tabbar{display:flex;justify-content:space-around;align-items:center;padding:10px 30px var(--pb);border-top:1px solid var(--line);background:#fbf9f4}
+.tab{display:flex;flex-direction:column;align-items:center;gap:3px;width:60px;border:none;background:none;color:var(--mut3)}
+.tab .lbl{font-size:11px;font-weight:600}
+.tabdot{width:6px;height:6px;border-radius:50%;border:1.5px solid currentColor;background:transparent}
+.tab.on{color:var(--green)}
+.tab.on .tabdot{background:currentColor}
+.fab{width:44px;height:44px;border-radius:50%;background:var(--ink);color:#f7f5f0;border:none;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:300;margin-top:-18px;box-shadow:0 4px 14px rgba(38,35,30,.25);transition:background .15s ease}
+.fab:hover{background:var(--green)}
+</style>
+</head>
+<body>
+<div id="frame">
+  <div id="app">
+    <div id="view"></div>
+    <div id="toast" role="status"></div>
+  </div>
+</div>
+<script>
+'use strict';
+
+/* ---------- constants ---------- */
+const RATE = 0.07;
+const IDENTS = [
+  {id:'leser',  label:'en som leser'},
+  {id:'aktiv',  label:'en som beveger seg'},
+  {id:'sparer', label:'en som sparer rolig'},
+  {id:'kokk',   label:'en som lager mat hjemme'},
+  {id:'sovn',   label:'en som sover godt'},
+];
+const HABITS = [
+  {id:'lese',   name:'Lese 10 sider',       sub:'når kaffen er klar'},
+  {id:'gange',  name:'20 min gange',        sub:'etter jobb'},
+  {id:'pust',   name:'5 min pust',          sub:'før leggetid'},
+  {id:'middag', name:'Lage middag hjemme',  sub:'i stedet for takeaway'},
+  {id:'legge',  name:'Legge meg før 23',    sub:'skjerm av 22:30'},
+];
+const TEMPS = [
+  {id:'takeaway', name:'Takeaway',        amount:189},
+  {id:'kaffe',    name:'Kaffe ute',       amount:49},
+  {id:'nett',     name:'Netthandel',      amount:349},
+  {id:'kiosk',    name:'Kiosk og snacks', amount:35},
+];
+const CATS = ['Mat','Kafé','Transport','Klær','Annet'];
+const DAY_NAMES = ['Sø','Ma','Ti','On','To','Fr','Lø'];
+const KEYS = ['1','2','3','4','5','6','7','8','9','00','0','⌫'];
+const LS_KEY = 'vekst-v1';
+
+/* ---------- state ---------- */
+function loadPersist(){
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch(e) {}
+  const base = {
+    obDone:false,
+    identSel:{leser:true, sparer:true},
+    habitSel:{lese:true, gange:true, pust:true},
+    tempSel:{takeaway:true, kaffe:true},
+    days:{},
+  };
+  if (d && typeof d === 'object'){
+    // ignore malformed fields so a damaged store can never brick the app
+    for (const k of ['identSel','habitSel','tempSel','days']){
+      if (!d[k] || typeof d[k] !== 'object') delete d[k];
+    }
+  } else d = null;
+  return Object.assign(base, d || {});
+}
+const P = loadPersist();          // persisted (localStorage)
+const S = {                       // ephemeral (per session)
+  screen: P.obDone ? 'hjem' : 'onboarding',
+  obStep: 0, logTab: 'kjop', amountStr: '', cat: 'Mat', lastAvoided: null,
+};
+function save(){
+  P.ts = Date.now();
+  try { localStorage.setItem(LS_KEY, JSON.stringify(P)); } catch(e) {}
+  queuePush();
+}
+
+/* ---------- Supabase: auth + sync ----------
+   The publishable key is safe to ship in the client; row level security
+   limits every request to the signed-in user's own row. */
+const SUPA_URL = 'https://ikgxjawejjbmkojkzane.supabase.co';
+const SUPA_KEY = 'sb_publishable_NAQpeITU__1SJKocACilVw_KlgtaCRp';
+const SESSION_KEY = 'vekst-session';
+
+function loadSession(){ try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch(e){ return null; } }
+let SESSION = loadSession();
+function saveSession(s){
+  SESSION = s;
+  try { if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(s)); else localStorage.removeItem(SESSION_KEY); } catch(e) {}
+}
+function localOnly(){ try { return localStorage.getItem('vekst-local-only') === '1'; } catch(e){ return false; } }
+
+function friendlyAuthError(m){
+  if (!m) return 'Noe gikk galt — prøv igjen';
+  if (/invalid login/i.test(m)) return 'Feil e-post eller passord';
+  if (/already registered|already been registered/i.test(m)) return 'E-posten er allerede i bruk — logg inn i stedet';
+  if (/at least 6|password.*(short|weak)/i.test(m)) return 'Passordet må ha minst 6 tegn';
+  if (/valid email|invalid format|unable to validate/i.test(m)) return 'Skriv inn en gyldig e-postadresse';
+  if (/rate limit|too many/i.test(m)) return 'For mange forsøk — vent litt og prøv igjen';
+  if (/failed to fetch|networkerror|load failed/i.test(m)) return 'Ingen nettforbindelse';
+  return m;
+}
+
+async function authRequest(path, body){
+  let res;
+  try {
+    res = await fetch(SUPA_URL + path, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', apikey: SUPA_KEY},
+      body: JSON.stringify(body),
+    });
+  } catch(e){ throw new Error('Ingen nettforbindelse'); }
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(friendlyAuthError(j.error_description || j.msg || j.message));
+  return j;
+}
+function adoptSession(j){
+  saveSession({
+    access_token: j.access_token,
+    refresh_token: j.refresh_token,
+    expires_at: Math.floor(Date.now()/1000) + (j.expires_in || 3600),
+    user_id: (j.user && j.user.id) || (SESSION && SESSION.user_id),
+    email: (j.user && j.user.email) || (SESSION && SESSION.email),
+  });
+}
+async function signUp(email, password){
+  const j = await authRequest('/auth/v1/signup', {email, password});
+  if (!j.access_token) throw new Error('Kontoen er opprettet — logg inn');
+  adoptSession(j);
+}
+async function signIn(email, password){
+  adoptSession(await authRequest('/auth/v1/token?grant_type=password', {email, password}));
+}
+function signOut(){ saveSession(null); }
+
+let refreshing = null;
+async function ensureToken(){
+  if (!SESSION) return null;
+  if (SESSION.expires_at - 60 > Date.now()/1000) return SESSION.access_token;
+  if (!refreshing){
+    const rt = SESSION.refresh_token;
+    refreshing = authRequest('/auth/v1/token?grant_type=refresh_token', {refresh_token: rt})
+      .then(j => { adoptSession(j); return SESSION.access_token; })
+      .catch(err => {
+        // network hiccups keep the session; a rejected refresh token ends it
+        if (!/nettforbindelse/i.test(err.message || '')) signOut();
+        return null;
+      })
+      .finally(() => { refreshing = null; });
+  }
+  return refreshing;
+}
+
+// state sync: one jsonb row per user, newest full state wins, unique days from both survive
+function mergeState(server){
+  if (!server || typeof server !== 'object') return;
+  const localNewer = (P.ts || 0) >= (server.ts || 0);
+  const win = localNewer ? P : server;
+  const lose = localNewer ? server : P;
+  const days = Object.assign({}, lose.days || {}, win.days || {});
+  for (const k of ['obDone','identSel','habitSel','tempSel','ts']){
+    if (win[k] !== undefined) P[k] = win[k];
+  }
+  P.days = days;
+}
+
+let pushTimer = null;
+function queuePush(){
+  if (!SESSION) return;
+  clearTimeout(pushTimer);
+  pushTimer = setTimeout(pushState, 1500);
+}
+async function pushState(){
+  if (!SESSION) return;
+  try {
+    const tok = await ensureToken();
+    if (!tok) return;
+    await fetch(SUPA_URL + '/rest/v1/vekst_state', {
+      method: 'POST',
+      headers: {
+        apikey: SUPA_KEY, Authorization: 'Bearer ' + tok,
+        'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates',
+      },
+      body: JSON.stringify({user_id: SESSION.user_id, data: P, updated_at: new Date().toISOString()}),
+    });
+  } catch(e) { /* retried on next save / next launch */ }
+}
+async function pullState(){
+  if (!SESSION) return;
+  const tok = await ensureToken();
+  if (!tok) return;
+  let rows;
+  try {
+    const res = await fetch(SUPA_URL + '/rest/v1/vekst_state?select=data', {
+      headers: {apikey: SUPA_KEY, Authorization: 'Bearer ' + tok},
+    });
+    if (!res.ok) return;
+    rows = await res.json();
+  } catch(e){ return; }
+  if (rows.length && rows[0].data) mergeState(rows[0].data);
+  save(); // persist merge locally and push it back up
+}
+
+/* ---------- date helpers ---------- */
+function keyOf(d){ return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function daysAgo(n){ const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()-n); }
+function todayKey(){ return keyOf(new Date()); }
+function dayRec(key){ return P.days[key] || {done:{}, expenses:[], avoided:[]}; }
+function ensureDay(key){
+  if (!P.days[key]) P.days[key] = {done:{}, expenses:[], avoided:[]};
+  return P.days[key];
+}
+function isoWeek(d){
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+  const day = t.getUTCDay() || 7;
+  t.setUTCDate(t.getUTCDate() + 4 - day);
+  const y0 = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+  return Math.ceil(((t - y0) / 86400000 + 1) / 7);
+}
+
+/* ---------- money helpers ---------- */
+function fmt(n){ return Math.round(n).toLocaleString('nb-NO'); }
+function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function projMonthly(perMonth, years){ return perMonth*12 * (Math.pow(1+RATE, years)-1) / RATE; }
+const RATE_LABEL = '7 %';
+
+/* ---------- derived ---------- */
+function activeHabits(){ return HABITS.filter(h => P.habitSel[h.id]); }
+function chosenIdents(){ return IDENTS.filter(o => P.identSel[o.id]).map(o => o.label.replace('en som ','')); }
+function identityLine(){
+  const c = chosenIdents();
+  if (!c.length) return 'deg selv, litt bedre.';
+  return 'en som ' + (c.length > 1 ? c.slice(0,-1).join(', ') + ' og ' + c[c.length-1] : c[0]) + '.';
+}
+function identityShort(){ const c = chosenIdents(); return c.length ? 'en som ' + c[0] : 'den du vil bli'; }
+function streakBefore(hid){
+  let n = 0;
+  for (let i = 1; i < 400; i++){
+    if (dayRec(keyOf(daysAgo(i))).done[hid]) n++; else break;
+  }
+  return n;
+}
+function sumSpent(rec){ return rec.expenses.reduce((a,e) => a+e.amount, 0); }
+function sumSaved(rec){ return rec.avoided.reduce((a,e) => a+e.amount, 0); }
+
+/* ---------- toast ---------- */
+let toastTimer;
+function flash(msg){
+  const t = document.getElementById('toast');
+  t.classList.remove('show'); void t.offsetWidth; // restart the entrance animation
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.classList.remove('show'); t.textContent = ''; }, 2400);
+}
+
+/* ---------- screens ---------- */
+function obDots(){
+  return '<div class="dots">' + [0,1,2].map(i =>
+    '<div class="dot' + (i === S.obStep-1 ? ' on' : '') + '"></div>').join('') + '</div>';
+}
+
+function obScreen(){
+  if (S.obStep === 0){
+    return `<div class="ob">
+      <div class="hero">
+        <div class="wordmark">Vekst</div>
+        <h1>Små valg.<br><em>Store renter.</em></h1>
+        <p>Hver vane er en stemme på den du vil være. Hver krone du ikke bruker, jobber videre for deg. Vekst fører begge deler i én rolig bok.</p>
+      </div>
+      <button class="btn-dark" data-act="obNext">Kom i gang</button>
+      <p class="ob-foot">Inspirert av <i>Mikrovaner</i> og <i>Pengenes psykologi</i></p>
+    </div>`;
+  }
+  if (S.obStep === 1){
+    return `<div class="ob">
+      ${obDots()}
+      <h2>Hvem vil du bli?</h2>
+      <p class="desc">Målet er ikke å lese en bok — det er å bli en som leser. Velg én eller flere identiteter.</p>
+      <div class="chips">${IDENTS.map(o =>
+        `<button class="chip${P.identSel[o.id] ? ' on' : ''}" data-act="pickIdent" data-arg="${o.id}">${o.label}</button>`).join('')}
+      </div>
+      <div class="ob-cta">
+        <button class="btn-dark" data-act="obNext">Neste</button>
+        <button class="btn-ghost" data-act="obBack">Tilbake</button>
+      </div>
+    </div>`;
+  }
+  if (S.obStep === 2){
+    return `<div class="ob">
+      ${obDots()}
+      <h2>Velg startvaner</h2>
+      <p class="desc">Gjør dem så små at du ikke kan si nei. To–tre er nok.</p>
+      <div class="list-card">${HABITS.map(h => {
+        const on = !!P.habitSel[h.id];
+        return `<button class="list-row" data-act="pickHabit" data-arg="${h.id}">
+          <span class="check${on ? ' on' : ''}">${on ? '✓' : ''}</span>
+          <span class="grow"><span class="row-name">${h.name}</span><span class="row-sub">${h.sub}</span></span>
+        </button>`; }).join('')}
+      </div>
+      <div class="ob-cta">
+        <button class="btn-dark" data-act="obNext">Neste</button>
+        <button class="btn-ghost" data-act="obBack">Tilbake</button>
+      </div>
+    </div>`;
+  }
+  return `<div class="ob">
+    ${obDots()}
+    <h2>Hva frister mest?</h2>
+    <p class="desc">Hver gang du dropper en fristelse, fører vi beløpet som spart — og viser hva det vokser til.</p>
+    <div class="list-card">${TEMPS.map(t => {
+      const on = !!P.tempSel[t.id];
+      return `<button class="list-row" data-act="pickTemp" data-arg="${t.id}">
+        <span class="check${on ? ' on' : ''}">${on ? '✓' : ''}</span>
+        <span class="grow"><span class="row-name">${t.name}</span></span>
+        <span class="row-side">~${t.amount} kr</span>
+      </button>`; }).join('')}
+    </div>
+    <div class="infobox">49 kr kaffe droppet hver uke ≈ <b>${fmt(49*52*(Math.pow(1+RATE,10)-1)/RATE)} kr</b> om 10 år (${RATE_LABEL} rente)</div>
+    <div class="ob-cta">
+      <button class="btn-green" data-act="obFinish">Begynn å så</button>
+      <button class="btn-ghost" data-act="obBack">Tilbake</button>
+    </div>
+  </div>`;
+}
+
+function kontoScreen(){
+  return `<div class="ob">
+    <div class="hero">
+      <div class="wordmark">Vekst</div>
+      <h1 style="font-size:32px">Dine data,<br><em>overalt.</em></h1>
+      <p>Med en konto synkroniseres vaner og forbruk trygt mellom telefonen og andre enheter. Helt gratis, helt privat.</p>
+      <div class="fields">
+        <input class="field" id="auth-email" type="email" placeholder="E-post" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false">
+        <input class="field" id="auth-pw" type="password" placeholder="Passord (minst 6 tegn)" autocomplete="current-password">
+      </div>
+    </div>
+    <div class="ob-cta">
+      <button class="btn-dark" data-act="login">Logg inn</button>
+      <button class="btn-green" data-act="signup">Opprett konto</button>
+      <button class="btn-ghost" data-act="skipLogin">${P.obDone ? 'Tilbake' : 'Fortsett uten konto'}</button>
+    </div>
+  </div>`;
+}
+
+function hjemScreen(){
+  const now = new Date();
+  const rec = dayRec(todayKey());
+  const habs = activeHabits();
+  const doneCount = habs.filter(h => rec.done[h.id]).length;
+  const spent = sumSpent(rec);
+  const saved = sumSaved(rec);
+  const dateLabel = now.toLocaleDateString('nb-NO', {weekday:'long', day:'numeric', month:'long'}).replace(/^./, c => c.toUpperCase());
+  const hour = now.getHours();
+  const greeting = hour < 10 ? 'God morgen.' : hour < 18 ? 'God dag.' : 'God kveld.';
+  const expList = rec.expenses.slice(-4).reverse();
+
+  const habitRows = habs.map(h => {
+    const on = !!rec.done[h.id];
+    const stk = streakBefore(h.id);
+    const sub = (on && stk) ? (stk+1) + ' dager på rad' : h.sub;
+    return `<button class="list-row lg" data-act="toggleHabit" data-arg="${h.id}">
+      <span class="check lg${on ? ' on' : ''}">${on ? '✓' : ''}</span>
+      <span class="grow"><span class="row-name lg" style="color:${on ? 'var(--ink)' : 'var(--mut)'}">${h.name}</span><span class="row-sub">${sub}</span></span>
+      <span class="vote">${on ? '+1 stemme' : ''}</span>
+    </button>`;
+  }).join('');
+
+  const expenseBlock = expList.length
+    ? `<div class="exp-card">${expList.map(e =>
+        `<div class="exp-row"><span>${e.name}<span class="exp-cat">&nbsp; ${e.cat}</span></span><span class="exp-amt">${fmt(e.amount)} kr</span></div>`).join('')}
+      </div>`
+    : `<button class="empty-dash" data-act="goLogg">Ingenting ført ennå — trykk + for å føre et kjøp</button>`;
+
+  const savedBlock = saved > 0
+    ? `<div class="saved-card">
+        <div style="flex:1">
+          <div class="t">Spart i dag: ${fmt(saved)} kr</div>
+          <div class="s">Som månedlig vane blir det ~${fmt(projMonthly(saved,10))} kr på 10 år (${RATE_LABEL})</div>
+        </div>
+        <svg width="54" height="30" viewBox="0 0 54 30" aria-hidden="true"><path d="M2 27 C 20 26, 34 22, 52 3" fill="none" stroke="#5d7a63" stroke-width="2" stroke-linecap="round"></path></svg>
+      </div>`
+    : `<button class="prompt-card" data-act="goLoggValg">
+        <div class="t">Frister noe i dag?</div>
+        <div class="s">Dropp en fristelse og se hva beløpet vokser til →</div>
+      </button>`;
+
+  return `<div class="scroll">
+    <div class="top-row"><span class="date-label">${dateLabel}</span><span class="brand">Vekst</span></div>
+    <h1 class="h-page">${greeting}</h1>
+    <p class="ident-line">Du bygger: <em>${identityLine()}</em></p>
+    <div class="sec"><span class="kicker">Dagens stemmer</span><span class="count">${doneCount} av ${habs.length}</span></div>
+    <div class="list-card mt10">${habitRows}</div>
+    <div class="sec"><span class="kicker">Dagens forbruk</span><span class="amt">${fmt(spent)} kr</span></div>
+    ${expenseBlock}
+    ${savedBlock}
+    <p class="quote">«Hver liten handling er en stemme på den du ønsker å bli.»<br><small>— fritt etter James Clear</small></p>
+  </div>`;
+}
+
+function loggScreen(){
+  const kjop = S.logTab === 'kjop';
+  let body;
+  if (kjop){
+    body = `<div class="kjop">
+      <div class="amount" style="color:${S.amountStr ? 'var(--ink)' : '#cfc9bb'}">${S.amountStr ? fmt(parseInt(S.amountStr,10)) : '0'}<span class="unit"> kr</span></div>
+      <div class="cats">${CATS.map(c =>
+        `<button class="cat-chip${S.cat === c ? ' on' : ''}" data-act="pickCat" data-arg="${c}">${c}</button>`).join('')}
+      </div>
+      <div class="pad">${KEYS.map(k =>
+        `<button data-act="key" data-arg="${k}"${k === '⌫' ? ' aria-label="Slett siste siffer"' : ''}>${k}</button>`).join('')}
+      </div>
+      <button class="btn-dark" data-act="addExpense">Før kjøpet</button>
+    </div>`;
+  } else {
+    const t = S.lastAvoided;
+    body = `<div class="valg">
+      <p class="desc">Var du nær ved å bruke penger — men lot være? Det er også en stemme. Før den her.</p>
+      <div class="list-card">${TEMPS.map(x =>
+        `<button class="list-row lg" data-act="logAvoid" data-arg="${x.id}">
+          <span class="grow"><span class="row-name">Droppet ${x.name.toLowerCase()}</span><span class="row-sub">→ ${fmt(projMonthly(x.amount,10))} kr om 10 år som månedlig vane</span></span>
+          <span class="plus">+${x.amount}</span>
+        </button>`).join('')}
+      </div>
+      ${t ? `<div class="confirm">
+        <div class="t">+${t.amount} kr ført som spart</div>
+        <div class="s">Gjort hver måned i 10 år: ~${fmt(projMonthly(t.amount,10))} kr. Det du ikke ser, vokser.</div>
+      </div>` : ''}
+      <p class="valg-foot">Sparing er gapet mellom egoet ditt og inntekten din — fritt etter Morgan Housel</p>
+    </div>`;
+  }
+  return `<div class="logg-head">
+      <h1>Før inn</h1>
+      <button class="close" data-act="goHjem" aria-label="Lukk">✕</button>
+    </div>
+    <div class="seg">
+      <button class="${kjop ? 'on' : ''}" data-act="tabKjop">Kjøp</button>
+      <button class="${!kjop ? 'on' : ''}" data-act="tabValg">Bevisst valg</button>
+    </div>
+    ${body}`;
+}
+
+function innsiktScreen(){
+  const now = new Date();
+  const days7 = [6,5,4,3,2,1,0].map(n => daysAgo(n));
+  const habs = activeHabits();
+
+  // votes grid
+  let totalVotes = 0;
+  for (const k in P.days) totalVotes += Object.keys(P.days[k].done).length;
+  const voteRows = habs.map(h => {
+    let done7 = 0;
+    const cells = days7.map((d,i) => {
+      const on = !!dayRec(keyOf(d)).done[h.id];
+      if (on) done7++;
+      return `<span class="vg-cell" style="${on
+        ? 'background:var(--sage);opacity:' + (0.45 + i*0.09).toFixed(2)
+        : 'border:1.5px solid #e2dccd'}"></span>`;
+    }).join('');
+    return `<div class="vg-row" role="img" aria-label="${h.name}: ${done7} av 7 dager"><div class="vg-name">${h.name}</div><div class="vg-cells" aria-hidden="true">${cells}</div></div>`;
+  }).join('');
+  const dayLabels = days7.map(d => `<span class="vg-day">${DAY_NAMES[d.getDay()]}</span>`).join('');
+
+  // spent/saved bars
+  const week = days7.map(d => {
+    const r = dayRec(keyOf(d));
+    return {d: DAY_NAMES[d.getDay()], spent: sumSpent(r), saved: sumSaved(r)};
+  });
+  const maxV = Math.max(...week.map(w => Math.max(w.spent, w.saved)), 1);
+  const bars = week.map(w => `<div class="bar-col">
+      <div class="bar-pair">
+        <div class="bar spent" style="height:${Math.max(3, Math.round(w.spent/maxV*58))}px"></div>
+        <div class="bar saved" style="height:${Math.max(w.saved ? 4 : 2, Math.round(w.saved/maxV*58))}px"></div>
+      </div>
+      <span class="bar-day">${w.d}</span>
+    </div>`).join('');
+  const weekSpent = week.reduce((a,w) => a+w.spent, 0);
+  const weekSaved = week.reduce((a,w) => a+w.saved, 0);
+
+  // savings pace over the last 30 days -> compound projection
+  let saved30 = 0;
+  for (let i = 0; i < 30; i++) saved30 += sumSaved(dayRec(keyOf(daysAgo(i))));
+  const dayKeys = Object.keys(P.days).sort();
+  let paceM = 0;
+  if (dayKeys.length){
+    const [y,m,dd] = dayKeys[0].split('-').map(Number);
+    const first = new Date(y, m-1, dd);
+    const activeDays = Math.min(30, Math.max(1, Math.round((daysAgo(0) - first) / 86400000) + 1));
+    paceM = Math.round(saved30 / activeDays * 30);
+  }
+
+  let compound;
+  if (paceM > 0){
+    const pts = [];
+    for (let yr = 0; yr <= 10; yr++) pts.push(paceM*12*(Math.pow(1+RATE,yr)-1)/RATE);
+    const maxP = pts[10] || 1;
+    const xy = pts.map((v,i) => [8 + i*28.4, 84 - (v/maxP)*72]);
+    const curvePath = 'M' + xy.map(p => p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L ');
+    const curveFill = curvePath + ' L 292 84 L 8 84 Z';
+    compound = `<div class="pace-text">I dette tempoet sparer du <b>${fmt(paceM)} kr/mnd</b>. Med ${RATE_LABEL} avkastning blir det:</div>
+      <svg width="100%" height="92" viewBox="0 0 300 92" preserveAspectRatio="none" style="margin-top:10px;display:block" aria-hidden="true"><path d="${curveFill}" fill="#dfe6d8"></path><path d="${curvePath}" fill="none" stroke="#3d5a45" stroke-width="2" stroke-linecap="round"></path></svg>
+      <div class="projrow"><span>1 år<br><b>${fmt(projMonthly(paceM,1))} kr</b></span><span class="mid">5 år<br><b>${fmt(projMonthly(paceM,5))} kr</b></span><span class="end">10 år<br><b>${fmt(projMonthly(paceM,10))} kr</b></span></div>`;
+  } else {
+    compound = `<div class="pace-text">Før et bevisst valg under <b>+</b>, så ser du hva sparetempoet ditt vokser til med ${RATE_LABEL} avkastning.</div>`;
+  }
+
+  return `<div class="scroll">
+    <h1 class="h-page" style="margin:0">Innsikt</h1>
+    <p style="margin:4px 0 0;font-size:13.5px;color:var(--mut)">Siste 7 dager</p>
+    <div class="panel first">
+      <div class="panel-head"><span class="kicker">Stemmer</span><span class="panel-side">${fmt(totalVotes)} totalt</span></div>
+      <div class="vg">
+        ${voteRows}
+        <div class="vg-row"><div class="vg-name"></div><div class="vg-cells">${dayLabels}</div></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><span class="kicker">Brukt og spart</span><span class="panel-side plain">${(w => w[0] === w[1] ? `uke ${w[1]}` : `uke ${w[0]}–${w[1]}`)([isoWeek(days7[0]), isoWeek(now)])}</span></div>
+      <div class="bars">${bars}</div>
+      <div class="legend"><span><span class="sw" style="background:#ddd6c6"></span>Brukt ${fmt(weekSpent)} kr</span><span><span class="sw" style="background:#5d7a63"></span>Spart ${fmt(weekSaved)} kr</span></div>
+    </div>
+    <div class="panel green">
+      <div class="kicker" style="color:var(--sage)">Rentes rente</div>
+      ${compound}
+    </div>
+    <p class="quote" style="margin-top:24px">«Rikdom er det du ikke ser — bilene som ikke ble kjøpt.»<br><small>— fritt etter Morgan Housel</small></p>
+    <p class="account-line">${SESSION
+      ? `Synkronisert som ${esc(SESSION.email || 'pålogget bruker')} · <button class="link-btn" data-act="logout">Logg ut</button>`
+      : `Data lagres kun på denne enheten · <button class="link-btn" data-act="goKonto">Logg inn for synk</button>`}</p>
+  </div>`;
+}
+
+function tabbar(){
+  return `<div class="tabbar">
+    <button class="tab${S.screen === 'hjem' ? ' on' : ''}" data-act="goHjem"><span class="tabdot"></span><span class="lbl">Hjem</span></button>
+    <button class="fab" data-act="goLogg" aria-label="Før inn">+</button>
+    <button class="tab${S.screen === 'innsikt' ? ' on' : ''}" data-act="goInnsikt"><span class="tabdot"></span><span class="lbl">Innsikt</span></button>
+  </div>`;
+}
+
+/* ---------- render ---------- */
+let lastAnimKey = '';
+function render(){
+  renderedDay = todayKey();
+  const view = document.getElementById('view');
+  // animate only when arriving at a screen, not on in-place updates or tab switches
+  const animKey = S.screen + '/' + S.obStep;
+  const anim = animKey !== lastAnimKey;
+  lastAnimKey = animKey;
+  // full innerHTML re-render destroys DOM state; keep scroll + focus across in-place updates
+  const scroller = anim ? null : view.querySelector('.scroll,.valg,.kjop');
+  const scrollPos = scroller ? scroller.scrollTop : 0;
+  const ae = document.activeElement;
+  const focusKey = (!anim && ae && ae.dataset && ae.dataset.act)
+    ? {act: ae.dataset.act, arg: ae.dataset.arg} : null;
+  let html;
+  if (S.screen === 'onboarding') html = obScreen();
+  else if (S.screen === 'konto') html = kontoScreen();
+  else if (S.screen === 'hjem') html = hjemScreen();
+  else if (S.screen === 'logg') html = loggScreen();
+  else html = innsiktScreen();
+  const tabs = (S.screen === 'hjem' || S.screen === 'innsikt') ? tabbar() : '';
+  view.innerHTML = `<div class="screen${anim ? ' anim' : ''}">${html}</div>${tabs}`;
+  if (!anim){
+    const s2 = view.querySelector('.scroll,.valg,.kjop');
+    if (s2) s2.scrollTop = scrollPos;
+    if (focusKey){
+      const sel = focusKey.arg != null
+        ? `[data-act="${focusKey.act}"][data-arg="${focusKey.arg}"]`
+        : `[data-act="${focusKey.act}"]`;
+      const el = view.querySelector(sel);
+      if (el) el.focus({preventScroll: true});
+    }
+  }
+}
+
+/* ---------- actions ---------- */
+const acts = {
+  obNext(){
+    if (S.obStep === 2 && !HABITS.some(h => P.habitSel[h.id])){ flash('Velg minst én vane først'); return; }
+    S.obStep = Math.min(3, S.obStep + 1); render();
+  },
+  obBack(){ S.obStep = Math.max(0, S.obStep - 1); render(); },
+  pickIdent(id){ P.identSel[id] = !P.identSel[id]; save(); render(); },
+  pickHabit(id){ P.habitSel[id] = !P.habitSel[id]; save(); render(); },
+  pickTemp(id){ P.tempSel[id] = !P.tempSel[id]; save(); render(); },
+  obFinish(){
+    if (!HABITS.some(h => P.habitSel[h.id])){ flash('Velg minst én vane først'); return; }
+    P.obDone = true; save();
+    S.screen = 'hjem'; render();
+    flash('Velkommen. Første stemme venter.');
+  },
+  toggleHabit(id){
+    const rec = ensureDay(todayKey());
+    const was = !!rec.done[id];
+    if (was) delete rec.done[id]; else rec.done[id] = true;
+    save(); render();
+    if (!was) flash('En stemme på: ' + identityShort());
+  },
+  goHjem(){ S.screen = 'hjem'; render(); },
+  goLogg(){ S.screen = 'logg'; S.logTab = 'kjop'; S.amountStr = ''; S.lastAvoided = null; render(); },
+  goLoggValg(){ S.screen = 'logg'; S.logTab = 'valg'; S.lastAvoided = null; render(); },
+  goInnsikt(){ S.screen = 'innsikt'; render(); },
+  tabKjop(){ S.logTab = 'kjop'; render(); },
+  tabValg(){ S.logTab = 'valg'; render(); },
+  pickCat(c){ S.cat = c; render(); },
+  key(k){
+    let a = S.amountStr;
+    if (k === '⌫') a = a.slice(0, -1);
+    else if (a.length < 5) a = (a + k).replace(/^0+(?=\d)/, '').slice(0, 5);
+    S.amountStr = a; render();
+  },
+  addExpense(){
+    const v = parseInt(S.amountStr || '0', 10);
+    if (!v){ flash('Tast inn et beløp først'); return; }
+    const rec = ensureDay(todayKey());
+    rec.expenses.push({name: S.cat === 'Kafé' ? 'Kaffe ute' : S.cat === 'Mat' ? 'Matbutikk' : S.cat, cat: S.cat, amount: v});
+    save();
+    S.amountStr = ''; S.screen = 'hjem'; render();
+    flash('Ført: ' + fmt(v) + ' kr · ' + S.cat);
+  },
+  logAvoid(id){
+    const t = TEMPS.find(x => x.id === id);
+    if (!t) return;
+    const rec = ensureDay(todayKey());
+    rec.avoided.push({name: t.name, amount: t.amount});
+    save();
+    S.lastAvoided = t; render();
+    flash('+' + t.amount + ' kr til fremtiden');
+  },
+  goKonto(){ S.screen = 'konto'; render(); },
+  login(){ authAction(async (email, pw) => {
+    await signIn(email, pw);
+    await pullState();
+    flash('Pålogget som ' + (SESSION && SESSION.email ? SESSION.email : 'deg'));
+  }); },
+  signup(){ authAction(async (email, pw) => {
+    await signUp(email, pw);
+    await pullState();
+    flash('Konto opprettet. Velkommen!');
+  }); },
+  skipLogin(){
+    if (!P.obDone){ try { localStorage.setItem('vekst-local-only', '1'); } catch(e) {} }
+    S.screen = P.obDone ? 'hjem' : 'onboarding'; S.obStep = 0;
+    render();
+  },
+  logout(){
+    signOut();
+    render();
+    flash('Logget ut — dataene blir værende på enheten');
+  },
+};
+
+let authBusy = false;
+function authAction(fn){
+  if (authBusy) return;
+  const email = (document.getElementById('auth-email') || {}).value || '';
+  const pw = (document.getElementById('auth-pw') || {}).value || '';
+  if (!email.trim() || !pw){ flash('Fyll inn e-post og passord'); return; }
+  authBusy = true;
+  fn(email.trim(), pw)
+    .then(() => {
+      try { localStorage.removeItem('vekst-local-only'); } catch(e) {}
+      S.screen = P.obDone ? 'hjem' : 'onboarding'; S.obStep = 0;
+      render();
+    })
+    .catch(err => flash(err.message || 'Noe gikk galt'))
+    .finally(() => { authBusy = false; });
+}
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const fn = acts[el.dataset.act];
+  if (fn) fn(el.dataset.arg);
+});
+
+document.addEventListener('keydown', e => {
+  const tag = e.target && e.target.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA'){
+    if (S.screen === 'konto' && e.key === 'Enter'){ e.preventDefault(); acts.login(); }
+    return;
+  }
+  if (S.screen !== 'logg' || S.logTab !== 'kjop') return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return; // leave browser shortcuts alone
+  if (/^[0-9]$/.test(e.key)) acts.key(e.key);
+  else if (e.key === 'Backspace') acts.key('⌫');
+  else if (e.key === 'Enter'){
+    // a focused control keeps its own Enter activation; bare Enter submits
+    const act = document.activeElement && document.activeElement.dataset
+      ? document.activeElement.dataset.act : null;
+    if (act && act !== 'addExpense') return;
+    e.preventDefault();
+    acts.addExpense();
+  }
+});
+
+// day rollover: re-render when a new day starts, whether the app was hidden or stayed visible,
+// so taps never act on a different day than the one on screen
+let renderedDay = todayKey();
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && todayKey() !== renderedDay) render();
+});
+setInterval(() => { if (todayKey() !== renderedDay) render(); }, 60000);
+
+// flush pending sync when connectivity returns
+window.addEventListener('online', () => { queuePush(); });
+
+// offline-capable app shell (requires https or localhost)
+if ('serviceWorker' in navigator &&
+    (location.protocol === 'https:' || ['localhost','127.0.0.1'].includes(location.hostname))){
+  window.addEventListener('load', () => {
+    const base = location.pathname.endsWith('/')
+      ? location.pathname
+      : location.pathname.replace(/[^/]*$/, '');
+    navigator.serviceWorker.register(base + 'sw.js').catch(() => {});
+  });
+}
+
+// first screen: signed-in or local-only users go straight in; everyone else meets the login screen
+if (!P.obDone && !SESSION && !localOnly()) S.screen = 'konto';
+render();
+
+// pick up state saved from other devices, then re-render with fresh data
+if (SESSION) pullState().then(() => render());
+</script>
+</body>
+</html>
