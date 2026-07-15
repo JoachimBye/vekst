@@ -228,16 +228,19 @@ const KEYS = ['1','2','3','4','5','6','7','8','9','00','0','⌫'];
 const LS_KEY = 'vekst-v1';
 
 /* ---------- state ---------- */
-function loadPersist(){
-  let d = null;
-  try { d = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch(e) {}
-  const base = {
+function loadDefaults(){
+  return {
     obDone:false,
     identSel:{leser:true, sparer:true},
     habitSel:{lese:true, gange:true, pust:true},
     tempSel:{takeaway:true, kaffe:true},
     days:{},
   };
+}
+function loadPersist(){
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch(e) {}
+  const base = loadDefaults();
   if (d && typeof d === 'object'){
     // ignore malformed fields so a damaged store can never brick the app
     for (const k of ['identSel','habitSel','tempSel','days']){
@@ -813,11 +816,13 @@ const acts = {
   goKonto(){ S.screen = 'konto'; render(); },
   login(){ authAction(async (email, pw) => {
     await signIn(email, pw);
+    adoptOwner();
     await pullState();
     flash('Pålogget som ' + (SESSION && SESSION.email ? SESSION.email : 'deg'));
   }); },
   signup(){ authAction(async (email, pw) => {
     await signUp(email, pw);
+    adoptOwner();
     await pullState();
     flash('Konto opprettet. Velkommen!');
   }); },
@@ -834,6 +839,18 @@ const acts = {
 };
 
 let authBusy = false;
+function resetLocal(){
+  // start over with defaults; used when a different account signs in on this device
+  const fresh = loadDefaults();
+  for (const k of Object.keys(P)) delete P[k];
+  Object.assign(P, fresh);
+}
+function adoptOwner(){
+  if (!SESSION) return;
+  // local data created under another account stays in that account's cloud — don't cross-pollinate
+  if (P.owner && P.owner !== SESSION.user_id) resetLocal();
+  P.owner = SESSION.user_id;
+}
 function authAction(fn){
   if (authBusy) return;
   const email = (document.getElementById('auth-email') || {}).value || '';
@@ -904,7 +921,7 @@ if (!P.obDone && !SESSION && !localOnly()) S.screen = 'konto';
 render();
 
 // pick up state saved from other devices, then re-render with fresh data
-if (SESSION) pullState().then(() => render());
+if (SESSION){ adoptOwner(); pullState().then(() => render()); }
 </script>
 </body>
 </html>
