@@ -179,6 +179,36 @@ button{font-family:inherit;cursor:pointer;color:inherit;touch-action:manipulatio
 .account-line{margin:14px 10px 4px;font-size:12px;line-height:1.5;color:var(--mut3);text-align:center}
 .link-btn{border:none;background:none;padding:0;font:600 12px 'Schibsted Grotesk',sans-serif;color:var(--green);text-decoration:underline;text-underline-offset:2px}
 
+/* --- v2: forms, progress, settings --- */
+.form-row{display:flex;gap:8px;align-items:center}
+.form-row .field{flex:1;min-width:0}
+.field-amt{width:96px;flex:none;padding:10px 12px;text-align:right;font-size:16px}
+select.field{appearance:none;-webkit-appearance:none}
+.btn-mini{flex:none;border:none;background:var(--ink);color:#f7f5f0;font:600 13px 'Schibsted Grotesk',sans-serif;padding:12px 16px;border-radius:999px;transition:background .15s ease}
+.btn-mini:hover{background:var(--green)}
+.progress{height:8px;border-radius:999px;background:#e2dccd;overflow:hidden}
+.progress i{display:block;height:100%;border-radius:999px;background:var(--sage);transition:width .4s ease}
+.goal-nums{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-top:8px}
+.goal-side{font-family:'Newsreader',serif;font-style:italic;font-size:13px;color:var(--sage)}
+.goal-card{display:block;width:100%;margin-top:12px;background:var(--tint);border:none;border-radius:16px;padding:14px 16px;text-align:left;transition:background .15s ease}
+.goal-card:hover{background:#e4e9de}
+.goal-card .progress{margin-top:10px}
+.goal-name{margin-top:6px;font-size:14px;font-weight:600;color:var(--green)}
+.goal-done{margin-top:8px;font-family:'Newsreader',serif;font-style:italic;font-size:13.5px;color:var(--green)}
+.brand-row{display:flex;align-items:center;gap:10px}
+.gearbtn{border:none;background:var(--pill);color:var(--mut);width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:background .15s ease}
+.gearbtn:hover{background:#e4e0d4}
+.btn-danger{border:1.5px solid #d9c2ba;background:none;color:#a1543f;font:600 14px 'Schibsted Grotesk',sans-serif;padding:13px;border-radius:999px;width:100%;transition:all .15s ease}
+.btn-danger.arm{background:#a1543f;color:#fff;border-color:#a1543f}
+.row-actions{display:flex;gap:12px;flex:none;align-items:center}
+.arch .row-name,.arch .row-sub{opacity:.55}
+.set-desc{font-size:12px;line-height:1.5;color:var(--mut3);margin:8px 2px 0}
+.why-line{margin:6px 0 0;font-family:'Newsreader',serif;font-style:italic;font-size:13.5px;color:var(--mut2)}
+.ob-group{margin-top:14px}
+.sum-row{margin-top:12px;font-size:14px;line-height:1.5}
+.sum-row:first-child{margin-top:2px}
+.row-hit{display:flex;align-items:center;gap:14px;flex:1;min-width:0;border:none;background:none;padding:0;text-align:left}
+
 /* --- tab bar --- */
 .tabbar{display:flex;justify-content:space-around;align-items:center;padding:10px 30px var(--pb);border-top:1px solid var(--line);background:#fbf9f4}
 .tab{display:flex;flex-direction:column;align-items:center;gap:3px;width:60px;border:none;background:none;color:var(--mut3)}
@@ -201,27 +231,113 @@ button{font-family:inherit;cursor:pointer;color:inherit;touch-action:manipulatio
 'use strict';
 
 /* ---------- constants ---------- */
-const RATE = 0.07;
-const IDENTS = [
+const DEFAULT_RATE = 0.07;
+
+// suggestion banks — free to evolve; migration never reads these
+const IDENT_BANK = [
   {id:'leser',  label:'en som leser'},
   {id:'aktiv',  label:'en som beveger seg'},
   {id:'sparer', label:'en som sparer rolig'},
   {id:'kokk',   label:'en som lager mat hjemme'},
   {id:'sovn',   label:'en som sover godt'},
+  {id:'rolig',  label:'en som er til stede'},
+  {id:'laerer', label:'en som lærer noe nytt'},
+  {id:'ryddig', label:'en som holder orden'},
+  {id:'sosial', label:'en som pleier vennskap'},
+  {id:'frisk',  label:'en som spiser sunt'},
 ];
-const HABITS = [
-  {id:'lese',   name:'Lese 10 sider',       sub:'når kaffen er klar'},
-  {id:'gange',  name:'20 min gange',        sub:'etter jobb'},
-  {id:'pust',   name:'5 min pust',          sub:'før leggetid'},
-  {id:'middag', name:'Lage middag hjemme',  sub:'i stedet for takeaway'},
-  {id:'legge',  name:'Legge meg før 23',    sub:'skjerm av 22:30'},
+const HABIT_BANK = {
+  leser: [
+    {id:'lese',      name:'Lese 10 sider',          sub:'når kaffen er klar'},
+    {id:'leseskjerm',name:'Lese før skjerm',        sub:'siste 20 min av kvelden'},
+    {id:'bokseng',   name:'Boka på nattbordet',     sub:'synlig ved senga'},
+    {id:'lydbok',    name:'Lydbok på reisen',       sub:'buss eller gange'},
+  ],
+  aktiv: [
+    {id:'gange',     name:'20 min gange',           sub:'etter jobb'},
+    {id:'trapp',     name:'Ta trappa',              sub:'hver gang'},
+    {id:'kneboy',    name:'10 knebøy',              sub:'etter tannpuss'},
+    {id:'strekk',    name:'Strekk i 5 min',         sub:'før frokost'},
+    {id:'stopp',     name:'Gå av ett stopp før',    sub:'på vei hjem'},
+  ],
+  sparer: [
+    {id:'forekjop',  name:'Føre dagens kjøp',       sub:'før leggetid'},
+    {id:'vente24',   name:'Vente 24 timer',         sub:'før netthandel over 300 kr'},
+    {id:'matpakke',  name:'Matpakke med',           sub:'kvelden før'},
+    {id:'termos',    name:'Kaffe hjemmefra',        sub:'i termokopp'},
+  ],
+  kokk: [
+    {id:'middag',    name:'Lage middag hjemme',     sub:'i stedet for takeaway'},
+    {id:'ukesplan',  name:'Planlegge ukens middager', sub:'søndag kveld'},
+    {id:'nyrett',    name:'Én ny oppskrift',        sub:'hver uke'},
+    {id:'rester',    name:'Restemat én dag',        sub:'i uka'},
+  ],
+  sovn: [
+    {id:'legge',     name:'Legge meg før 23',       sub:'skjerm av 22:30'},
+    {id:'pust',      name:'5 min pust',             sub:'før leggetid'},
+    {id:'kaffe14',   name:'Ingen kaffe etter 14',   sub:'hverdager'},
+    {id:'mobilut',   name:'Mobilen ut av soverommet', sub:'lades på kjøkkenet'},
+  ],
+  rolig: [
+    {id:'pustlunsj', name:'5 min pust',             sub:'etter lunsj'},
+    {id:'dagbok',    name:'Tre linjer dagbok',      sub:'før leggetid'},
+    {id:'morgenro',  name:'10 min uten skjerm',     sub:'rett etter du våkner'},
+    {id:'mobilfri',  name:'En tur uten mobil',      sub:'i helgen'},
+  ],
+  laerer: [
+    {id:'sprak',     name:'15 min på nytt språk',   sub:'med morgenkaffen'},
+    {id:'foredrag',  name:'Ett foredrag',           sub:'i uka'},
+    {id:'laerte',    name:'Notere én ting jeg lærte', sub:'før leggetid'},
+  ],
+  ryddig: [
+    {id:'seng',      name:'Re opp senga',           sub:'rett etter du står opp'},
+    {id:'benk',      name:'Rydde benken',           sub:'etter middag'},
+    {id:'kveldsrydd',name:'10 min kveldsrydd',      sub:'før du setter deg'},
+  ],
+  sosial: [
+    {id:'melding',   name:'Sende melding til en venn', sub:'i lunsjen'},
+    {id:'ringe',     name:'Ringe familie',          sub:'søndag'},
+    {id:'kaffeavtale',name:'Avtale én kaffe',       sub:'hver uke'},
+  ],
+  frisk: [
+    {id:'frukt',     name:'Frukt i stedet for snacks', sub:'etter middag'},
+    {id:'vann',      name:'Vann til maten',         sub:'hvert måltid'},
+    {id:'gronnsaker',name:'Grønnsaker i middagen',  sub:'hver dag'},
+  ],
+};
+const TEMP_BANK = [
+  {id:'takeaway', name:'Takeaway',                  amount:189},
+  {id:'kaffe',    name:'Kaffe ute',                 amount:49},
+  {id:'nett',     name:'Netthandel',                amount:349},
+  {id:'kiosk',    name:'Kiosk og snacks',           amount:35},
+  {id:'energi',   name:'Energidrikk',               amount:30},
+  {id:'taxi',     name:'Taxi hjem',                 amount:250},
+  {id:'lunsj',    name:'Lunsj ute',                 amount:145},
+  {id:'abo',      name:'Abonnement du ikke bruker', amount:129},
 ];
-const TEMPS = [
-  {id:'takeaway', name:'Takeaway',        amount:189},
-  {id:'kaffe',    name:'Kaffe ute',       amount:49},
-  {id:'nett',     name:'Netthandel',      amount:349},
-  {id:'kiosk',    name:'Kiosk og snacks', amount:35},
+
+// frozen v1 catalogs — used ONLY by migrate(); never change these
+const LEGACY_IDENTS = [
+  {id:'leser', label:'en som leser'}, {id:'aktiv', label:'en som beveger seg'},
+  {id:'sparer', label:'en som sparer rolig'}, {id:'kokk', label:'en som lager mat hjemme'},
+  {id:'sovn', label:'en som sover godt'},
 ];
+const LEGACY_HABITS = [
+  {id:'lese', name:'Lese 10 sider', sub:'når kaffen er klar'},
+  {id:'gange', name:'20 min gange', sub:'etter jobb'},
+  {id:'pust', name:'5 min pust', sub:'før leggetid'},
+  {id:'middag', name:'Lage middag hjemme', sub:'i stedet for takeaway'},
+  {id:'legge', name:'Legge meg før 23', sub:'skjerm av 22:30'},
+];
+const LEGACY_TEMPS = [
+  {id:'takeaway', name:'Takeaway', amount:189}, {id:'kaffe', name:'Kaffe ute', amount:49},
+  {id:'nett', name:'Netthandel', amount:349}, {id:'kiosk', name:'Kiosk og snacks', amount:35},
+];
+const LEGACY_HABIT_IDENT = {lese:'leser', gange:'aktiv', pust:'sovn', middag:'kokk', legge:'sovn'};
+
+const LIMITS = {name:24, why:140, ident:40, habitName:40, habitSub:60, tempName:30,
+  amountMax:99999, goalName:40, goalMax:9999999, rateMin:0.001, rateMax:0.25};
+
 const CATS = ['Mat','Kafé','Transport','Klær','Annet'];
 const DAY_NAMES = ['Sø','Ma','Ti','On','To','Fr','Lø'];
 const KEYS = ['1','2','3','4','5','6','7','8','9','00','0','⌫'];
@@ -230,29 +346,111 @@ const LS_KEY = 'vekst-v1';
 /* ---------- state ---------- */
 function loadDefaults(){
   return {
-    obDone:false,
-    identSel:{leser:true, sparer:true},
-    habitSel:{lese:true, gange:true, pust:true},
-    tempSel:{takeaway:true, kaffe:true},
-    days:{},
+    v: 2, obDone: false,
+    name: '', why: '',
+    idents: [], habits: [], temps: [],
+    goal: null, rate: DEFAULT_RATE,
+    days: {},
   };
 }
+function uid(){ return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function capStr(s, n){ return typeof s === 'string' ? s.trim().slice(0, n) : ''; }
+function capAmt(v, max){
+  // tolerate "15 000", "15.000" (nb thousands) and "12,50"
+  const s = String(v == null ? '' : v).trim().replace(/[\s  ]/g, '')
+    .replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.');
+  const n = Math.round(parseFloat(s));
+  return isFinite(n) && n >= 1 ? Math.min(n, max) : 0;
+}
+
+// drop malformed entries so a damaged or hostile blob can never brick the app
+function sanitizeV2(d){
+  const okId = x => typeof x === 'string' && /^[A-Za-z0-9_-]{1,48}$/.test(x);
+  d.idents = (Array.isArray(d.idents) ? d.idents : [])
+    .filter(o => o && okId(o.id) && typeof o.label === 'string')
+    .map(o => ({id: o.id, label: capStr(o.label, LIMITS.ident), ...(o.custom ? {custom: true} : {})}))
+    .filter(o => o.label);
+  d.habits = (Array.isArray(d.habits) ? d.habits : [])
+    .filter(h => h && okId(h.id) && typeof h.name === 'string')
+    .map(h => ({id: h.id, name: capStr(h.name, LIMITS.habitName), sub: capStr(h.sub, LIMITS.habitSub),
+      identId: okId(h.identId) ? h.identId : '', ...(h.custom ? {custom: true} : {}), ...(h.archived ? {archived: true} : {})}))
+    .filter(h => h.name);
+  d.temps = (Array.isArray(d.temps) ? d.temps : [])
+    .filter(t => t && okId(t.id) && typeof t.name === 'string')
+    .map(t => ({id: t.id, name: capStr(t.name, LIMITS.tempName), amount: capAmt(t.amount, LIMITS.amountMax),
+      ...(t.custom ? {custom: true} : {})}))
+    .filter(t => t.name && t.amount);
+  d.name = capStr(d.name, LIMITS.name);
+  d.why = capStr(d.why, LIMITS.why);
+  // a half-filled goal (only name, or only target) survives reloads and sync;
+  // the goal cards render only once both parts are set
+  d.goal = (d.goal && typeof d.goal === 'object')
+    ? {name: capStr(d.goal.name, LIMITS.goalName), target: capAmt(d.goal.target, LIMITS.goalMax)} : null;
+  if (d.goal && !d.goal.name && !d.goal.target) d.goal = null;
+  d.rate = (typeof d.rate === 'number' && isFinite(d.rate) && d.rate >= LIMITS.rateMin && d.rate <= LIMITS.rateMax)
+    ? d.rate : DEFAULT_RATE;
+  if (typeof d.resetAt !== 'number' || !isFinite(d.resetAt) || d.resetAt <= 0 || d.resetAt > Date.now() + 86400000)
+    delete d.resetAt;
+  // day records: validate shape so one malformed record can't break sums or rendering
+  const days = {};
+  if (d.days && typeof d.days === 'object' && !Array.isArray(d.days)){
+    for (const k in d.days){
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(k)) continue;
+      const r = d.days[k];
+      if (!r || typeof r !== 'object') continue;
+      const done = {};
+      if (r.done && typeof r.done === 'object'){
+        for (const hid in r.done){ if (okId(hid) && r.done[hid]) done[hid] = true; }
+      }
+      const cleanList = arr => (Array.isArray(arr) ? arr : [])
+        .filter(e => e && typeof e.name === 'string' && isFinite(Number(e.amount)) && Number(e.amount) > 0)
+        .map(e => ({name: capStr(e.name, 60),
+          ...(e.cat !== undefined ? {cat: capStr(e.cat, 30)} : {}),
+          amount: Math.min(Math.round(Number(e.amount)), LIMITS.amountMax)}));
+      days[k] = {done, expenses: cleanList(r.expenses), avoided: cleanList(r.avoided)};
+    }
+  }
+  d.days = days;
+  d.v = 2;
+  return d;
+}
+
+// v1 → v2: map the selection maps onto the frozen legacy catalogs; days are untouched
+function migrate(d){
+  if (!d || typeof d !== 'object') return null;
+  if (d.v >= 2) return sanitizeV2(d);
+  const out = {
+    v: 2, obDone: !!d.obDone, ts: d.ts, owner: d.owner, days: d.days || {},
+    name: '', why: '', goal: null, rate: DEFAULT_RATE,
+  };
+  const identSel = d.identSel || {}, habitSel = d.habitSel || {}, tempSel = d.tempSel || {};
+  out.idents = LEGACY_IDENTS.filter(o => identSel[o.id]).map(o => ({id: o.id, label: o.label}));
+  const usedIds = {};
+  if (out.days && typeof out.days === 'object'){
+    for (const k in out.days){
+      const done = out.days[k] && out.days[k].done;
+      if (done && typeof done === 'object') for (const hid in done) usedIds[hid] = true;
+    }
+  }
+  out.habits = LEGACY_HABITS
+    .filter(h => habitSel[h.id] || usedIds[h.id])   // keep unselected-but-used history as archived
+    .map(h => ({id: h.id, name: h.name, sub: h.sub, identId: LEGACY_HABIT_IDENT[h.id] || '',
+      ...(habitSel[h.id] ? {} : {archived: true})}));
+  out.temps = LEGACY_TEMPS.filter(t => tempSel[t.id]).map(t => ({id: t.id, name: t.name, amount: t.amount}));
+  return sanitizeV2(out);
+}
+
 function loadPersist(){
   let d = null;
   try { d = JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch(e) {}
-  const base = loadDefaults();
-  if (d && typeof d === 'object'){
-    // ignore malformed fields so a damaged store can never brick the app
-    for (const k of ['identSel','habitSel','tempSel','days']){
-      if (!d[k] || typeof d[k] !== 'object') delete d[k];
-    }
-  } else d = null;
-  return Object.assign(base, d || {});
+  d = migrate(d);
+  return Object.assign(loadDefaults(), d || {});
 }
 const P = loadPersist();          // persisted (localStorage)
 const S = {                       // ephemeral (per session)
   screen: P.obDone ? 'hjem' : 'onboarding',
   obStep: 0, logTab: 'kjop', amountStr: '', cat: 'Mat', lastAvoided: null,
+  edit: null, showArchived: false, confirmReset: false, kontoFrom: null,
 };
 function save(opts){
   // keepTs: persisting a pull/merge must not make this device look like the newest editor
@@ -354,16 +552,36 @@ async function ensureToken(){
 }
 
 // state sync: one jsonb row per user, newest full state wins, unique days from both survive
+const MERGE_FIELDS = ['v','obDone','name','why','idents','habits','temps','goal','rate','ts'];
 function mergeState(server){
   if (!server || typeof server !== 'object') return;
+  const serverWasV1 = !(server.v >= 2);
+  server = migrate(server);
+  if (!server) return;
   const localNewer = (P.ts || 0) >= (server.ts || 0);
   const win = localNewer ? P : server;
   const lose = localNewer ? server : P;
   const days = Object.assign({}, lose.days || {}, win.days || {});
-  for (const k of ['obDone','identSel','habitSel','tempSel','ts']){
+  // ratchet: a v1 row pushed by a not-yet-updated client on another device must never
+  // overwrite ESTABLISHED v2 personalization, even with newer ts — its real data lives
+  // in days, which always merges; the next push restores the v2 fields to the cloud.
+  // A pristine local (fresh device signing into an old v1 cloud row) has nothing to
+  // protect and must take the migrated server fields in full.
+  const localHasV2 = !!(P.obDone && (P.habits.length || P.idents.length || P.name));
+  const fields = (serverWasV1 && !localNewer && localHasV2) ? ['obDone','ts'] : MERGE_FIELDS;
+  for (const k of fields){
     if (win[k] !== undefined) P[k] = win[k];
   }
+  // reset epoch: "Start på nytt" must actually delete history everywhere — a plain
+  // days-union would resurrect pre-reset days from any stale replica
+  const resetAt = Math.max(P.resetAt || 0, server.resetAt || 0);
+  if (resetAt){
+    P.resetAt = resetAt;
+    const cutoff = keyOf(new Date(resetAt));
+    for (const k in days){ if (k < cutoff) delete days[k]; }
+  }
   P.days = days;
+  P.v = 2;
 }
 
 let pushTimer = null;
@@ -426,18 +644,52 @@ function isoWeek(d){
 /* ---------- money helpers ---------- */
 function fmt(n){ return Math.round(n).toLocaleString('nb-NO'); }
 function esc(s){ return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
-function projMonthly(perMonth, years){ return perMonth*12 * (Math.pow(1+RATE, years)-1) / RATE; }
-const RATE_LABEL = '7 %';
+function rate(){
+  const r = P && typeof P.rate === 'number' && isFinite(P.rate) ? P.rate : DEFAULT_RATE;
+  return r >= LIMITS.rateMin && r <= LIMITS.rateMax ? r : DEFAULT_RATE;
+}
+function rateLabel(){ return (rate()*100).toLocaleString('nb-NO') + ' %'; }
+function projMonthly(perMonth, years){
+  const r = rate();
+  if (r <= 0) return perMonth*12*years;
+  return perMonth*12 * (Math.pow(1+r, years)-1) / r;
+}
 
 /* ---------- derived ---------- */
-function activeHabits(){ return HABITS.filter(h => P.habitSel[h.id]); }
-function chosenIdents(){ return IDENTS.filter(o => P.identSel[o.id]).map(o => o.label.replace('en som ','')); }
-function identityLine(){
-  const c = chosenIdents();
-  if (!c.length) return 'deg selv, litt bedre.';
-  return 'en som ' + (c.length > 1 ? c.slice(0,-1).join(', ') + ' og ' + c[c.length-1] : c[0]) + '.';
+function activeHabits(){ return P.habits.filter(h => !h.archived); }
+function activeTemps(){ return P.temps; }
+function habitById(id){ return P.habits.find(h => h.id === id); }
+function identById(id){ return P.idents.find(o => o.id === id); }
+function habitHasHistory(id){
+  for (const k in P.days){
+    const done = P.days[k] && P.days[k].done;
+    if (done && done[id]) return true;
+  }
+  return false;
 }
-function identityShort(){ const c = chosenIdents(); return c.length ? 'en som ' + c[0] : 'den du vil bli'; }
+function joinNb(a){ return a.length > 1 ? a.slice(0,-1).join(', ') + ' og ' + a[a.length-1] : a[0]; }
+function identityLine(){
+  const labels = P.idents.map(o => o.label);
+  if (!labels.length) return 'deg selv, litt bedre.';
+  if (labels.every(l => l.indexOf('en som ') === 0))
+    return 'en som ' + joinNb(labels.map(l => l.slice(7))) + '.';
+  return joinNb(labels) + '.';
+}
+function identityShort(){ return P.idents.length ? P.idents[0].label : 'den du vil bli'; }
+function voteIdentityFor(habitId){
+  const h = habitById(habitId);
+  const o = h && h.identId ? identById(h.identId) : null;
+  return o ? o.label : identityShort();
+}
+function totalSavedAllTime(){
+  let sum = 0;
+  for (const k in P.days) sum += sumSaved(P.days[k]);
+  return sum;
+}
+function goalPct(){
+  if (!P.goal || !P.goal.target) return 0;
+  return Math.min(100, totalSavedAllTime() / P.goal.target * 100);
+}
 function streakBefore(hid){
   let n = 0;
   for (let i = 1; i < 400; i++){
@@ -460,9 +712,66 @@ function flash(msg){
 }
 
 /* ---------- screens ---------- */
+const OB_LAST = 7;
 function obDots(){
-  return '<div class="dots">' + [0,1,2].map(i =>
+  return '<div class="dots">' + Array.from({length: OB_LAST}, (_, i) =>
     '<div class="dot' + (i === S.obStep-1 ? ' on' : '') + '"></div>').join('') + '</div>';
+}
+
+/* shared partials */
+function gearBtn(){
+  return `<button class="gearbtn" data-act="goInnstillinger" aria-label="Innstillinger">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.08a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+  </button>`;
+}
+function progressBar(pct){
+  return `<div class="progress"><i style="width:${Math.max(0, Math.min(100, pct)).toFixed(1)}%"></i></div>`;
+}
+function identChips(){
+  const bankIds = {};
+  const chips = IDENT_BANK.map(o => {
+    bankIds[o.id] = true;
+    return `<button class="chip${identById(o.id) ? ' on' : ''}" data-act="pickIdent" data-arg="${o.id}">${esc(o.label)}</button>`;
+  });
+  P.idents.filter(o => !bankIds[o.id]).forEach(o =>
+    chips.push(`<button class="chip on" data-act="pickIdent" data-arg="${esc(o.id)}">${esc(o.label)}</button>`));
+  return `<div class="chips">${chips.join('')}</div>
+    <div class="form-row" style="margin-top:12px">
+      <input class="field" id="ident-draft" placeholder="en som …" maxlength="${LIMITS.ident}" autocapitalize="none">
+      <button class="btn-mini" data-act="addIdent">Legg til</button>
+    </div>`;
+}
+function habitAddForm(){
+  const opts = P.idents.map(o => `<option value="${esc(o.id)}">${esc(o.label)}</option>`).join('');
+  return `<div class="panel" style="margin-top:14px">
+    <span class="kicker">Egen vane</span>
+    <div class="fields" style="margin-top:10px">
+      <input class="field" id="habit-draft-name" placeholder="Hva vil du gjøre?" maxlength="${LIMITS.habitName}">
+      <input class="field" id="habit-draft-sub" placeholder="Når? F.eks. «etter frokost»" maxlength="${LIMITS.habitSub}">
+      ${P.idents.length ? `<select class="field" id="habit-draft-ident">${opts}</select>` : ''}
+      <button class="btn-dark" style="padding:13px" data-act="addHabit">Legg til vane</button>
+    </div>
+  </div>`;
+}
+function tempRow(t, selected){
+  const amount = selected
+    ? `<input class="field field-amt" type="text" inputmode="numeric"
+        data-field="tempAmount" data-id="${esc(t.id)}" value="${t.amount}" aria-label="Beløp for ${esc(t.name)}">`
+    : `<span class="row-side">~${t.amount} kr</span>`;
+  return `<div class="list-row lg" style="padding-right:10px">
+    <button class="row-hit" data-act="pickTempSug" data-arg="${esc(t.id)}">
+      <span class="check${selected ? ' on' : ''}">${selected ? '✓' : ''}</span>
+      <span class="grow"><span class="row-name">${esc(t.name)}</span></span>
+    </button>
+    ${amount}
+  </div>`;
+}
+
+function obCta(last){
+  return `<div class="ob-cta">
+    <button class="${last ? 'btn-green' : 'btn-dark'}" data-act="${last ? 'obFinish' : 'obNext'}">${last ? 'Begynn å så' : 'Neste'}</button>
+    <button class="btn-ghost" data-act="obBack">Tilbake</button>
+  </div>`;
 }
 
 function obScreen(){
@@ -480,52 +789,114 @@ function obScreen(){
   if (S.obStep === 1){
     return `<div class="ob">
       ${obDots()}
-      <h2>Hvem vil du bli?</h2>
-      <p class="desc">Målet er ikke å lese en bok — det er å bli en som leser. Velg én eller flere identiteter.</p>
-      <div class="chips">${IDENTS.map(o =>
-        `<button class="chip${P.identSel[o.id] ? ' on' : ''}" data-act="pickIdent" data-arg="${o.id}">${o.label}</button>`).join('')}
-      </div>
-      <div class="ob-cta">
-        <button class="btn-dark" data-act="obNext">Neste</button>
-        <button class="btn-ghost" data-act="obBack">Tilbake</button>
-      </div>
+      <h2>Hva heter du?</h2>
+      <p class="desc">Bare fornavn — appen hilser på deg med det. Du kan hoppe over.</p>
+      <input class="field" data-field="name" value="${esc(P.name)}" placeholder="Fornavn"
+        maxlength="${LIMITS.name}" autocomplete="given-name" autocapitalize="words">
+      ${obCta()}
     </div>`;
   }
   if (S.obStep === 2){
     return `<div class="ob">
       ${obDots()}
-      <h2>Velg startvaner</h2>
-      <p class="desc">Gjør dem så små at du ikke kan si nei. To–tre er nok.</p>
-      <div class="list-card">${HABITS.map(h => {
-        const on = !!P.habitSel[h.id];
-        return `<button class="list-row" data-act="pickHabit" data-arg="${h.id}">
-          <span class="check${on ? ' on' : ''}">${on ? '✓' : ''}</span>
-          <span class="grow"><span class="row-name">${h.name}</span><span class="row-sub">${h.sub}</span></span>
-        </button>`; }).join('')}
-      </div>
-      <div class="ob-cta">
-        <button class="btn-dark" data-act="obNext">Neste</button>
-        <button class="btn-ghost" data-act="obBack">Tilbake</button>
-      </div>
+      <h2>Hvorfor nå?</h2>
+      <p class="desc">Én setning til deg selv. Den dukker opp på forsiden når du trenger den.</p>
+      <input class="field" data-field="why" value="${esc(P.why)}" maxlength="${LIMITS.why}"
+        placeholder="F.eks. «Mer overskudd, mindre impulskjøp»">
+      ${obCta()}
     </div>`;
   }
+  if (S.obStep === 3){
+    return `<div class="ob">
+      ${obDots()}
+      <h2>Hvem vil du bli?</h2>
+      <p class="desc">Målet er ikke å lese en bok — det er å bli en som leser. Velg fra listen eller skriv dine egne.</p>
+      ${identChips()}
+      ${obCta()}
+    </div>`;
+  }
+  if (S.obStep === 4){
+    const groups = P.idents.length ? P.idents : IDENT_BANK.slice(0, 5);
+    const sections = groups.map(o => {
+      const bank = HABIT_BANK[o.id] || [];
+      const customs = P.habits.filter(h => h.custom && h.identId === o.id && !h.archived);
+      if (!bank.length && !customs.length) return '';
+      const rows = bank.map(h => {
+        const cur = habitById(h.id);
+        const on = !!(cur && !cur.archived);
+        return `<button class="list-row" data-act="pickHabitSug" data-arg="${esc(o.id)}:${esc(h.id)}">
+          <span class="check${on ? ' on' : ''}">${on ? '✓' : ''}</span>
+          <span class="grow"><span class="row-name">${esc(h.name)}</span><span class="row-sub">${esc(h.sub)}</span></span>
+        </button>`;
+      }).concat(customs.map(h =>
+        `<button class="list-row" data-act="pickHabitSug" data-arg="${esc(o.id)}:${esc(h.id)}">
+          <span class="check on">✓</span>
+          <span class="grow"><span class="row-name">${esc(h.name)}</span><span class="row-sub">${esc(h.sub)}</span></span>
+        </button>`));
+      return `<div class="ob-group">
+        <span class="kicker">${esc(o.label)}</span>
+        <div class="list-card" style="margin-top:8px">${rows.join('')}</div>
+      </div>`;
+    }).join('');
+    return `<div class="ob">
+      ${obDots()}
+      <h2>Velg startvaner</h2>
+      <p class="desc">Gjør dem så små at du ikke kan si nei. To–tre er nok — hver er en stemme på den du vil bli.</p>
+      ${sections}
+      ${habitAddForm()}
+      ${obCta()}
+    </div>`;
+  }
+  if (S.obStep === 5){
+    const bankIds = {};
+    const rows = TEMP_BANK.map(t => {
+      bankIds[t.id] = true;
+      const cur = P.temps.find(x => x.id === t.id);
+      return tempRow(cur || t, !!cur);
+    }).concat(P.temps.filter(t => !bankIds[t.id]).map(t => tempRow(t, true)));
+    return `<div class="ob">
+      ${obDots()}
+      <h2>Hva frister mest?</h2>
+      <p class="desc">Hver gang du dropper en fristelse, fører vi beløpet som spart. Juster beløpene så de stemmer for deg.</p>
+      <div class="list-card">${rows.join('')}</div>
+      <div class="form-row" style="margin-top:12px">
+        <input class="field" id="temp-draft-name" placeholder="Egen fristelse" maxlength="${LIMITS.tempName}">
+        <input class="field field-amt" id="temp-draft-amount" type="text" inputmode="numeric" placeholder="kr">
+        <button class="btn-mini" data-act="addTemp">Legg til</button>
+      </div>
+      <div class="infobox">49 kr kaffe droppet hver uke ≈ <b>${fmt(49*52*(Math.pow(1+rate(),10)-1)/rate())} kr</b> om 10 år (${rateLabel()} rente)</div>
+      ${obCta()}
+    </div>`;
+  }
+  if (S.obStep === 6){
+    const g = P.goal || {name:'', target:''};
+    return `<div class="ob">
+      ${obDots()}
+      <h2>Hva sparer du til?</h2>
+      <p class="desc">Gi sparingen et ansikt. Alt du fører som droppet, teller mot målet. Du kan hoppe over.</p>
+      <div class="fields">
+        <input class="field" data-field="goalName" value="${esc(g.name)}" placeholder="F.eks. «Hellas-tur»" maxlength="${LIMITS.goalName}">
+        <input class="field" data-field="goalTarget" type="text" inputmode="numeric"
+          value="${g.target || ''}" placeholder="Målbeløp i kr, f.eks. 15 000">
+      </div>
+      ${obCta()}
+    </div>`;
+  }
+  // step 7 — summary
+  const nHab = activeHabits().length, nTemp = P.temps.length;
+  const goalLine = P.goal && P.goal.name && P.goal.target
+    ? `Sparemål: ${esc(P.goal.name)} — ${fmt(P.goal.target)} kr` : 'Uten sparemål (kan settes senere)';
   return `<div class="ob">
     ${obDots()}
-    <h2>Hva frister mest?</h2>
-    <p class="desc">Hver gang du dropper en fristelse, fører vi beløpet som spart — og viser hva det vokser til.</p>
-    <div class="list-card">${TEMPS.map(t => {
-      const on = !!P.tempSel[t.id];
-      return `<button class="list-row" data-act="pickTemp" data-arg="${t.id}">
-        <span class="check${on ? ' on' : ''}">${on ? '✓' : ''}</span>
-        <span class="grow"><span class="row-name">${t.name}</span></span>
-        <span class="row-side">~${t.amount} kr</span>
-      </button>`; }).join('')}
+    <h2>Klart${P.name ? ', ' + esc(P.name) : ''}.</h2>
+    <p class="desc">Slik starter du — alt kan endres under innstillinger senere.</p>
+    <div class="panel" style="margin-top:4px">
+      <div class="sum-row"><span class="kicker">Du bygger</span><br>${esc(identityLine())}</div>
+      <div class="sum-row"><span class="kicker">Vaner</span><br>${nHab} ${nHab === 1 ? 'vane' : 'vaner'} å stemme med</div>
+      <div class="sum-row"><span class="kicker">Fristelser</span><br>${nTemp} å fange, med dine beløp</div>
+      <div class="sum-row"><span class="kicker">Mål</span><br>${goalLine}</div>
     </div>
-    <div class="infobox">49 kr kaffe droppet hver uke ≈ <b>${fmt(49*52*(Math.pow(1+RATE,10)-1)/RATE)} kr</b> om 10 år (${RATE_LABEL} rente)</div>
-    <div class="ob-cta">
-      <button class="btn-green" data-act="obFinish">Begynn å så</button>
-      <button class="btn-ghost" data-act="obBack">Tilbake</button>
-    </div>
+    ${obCta(true)}
   </div>`;
 }
 
@@ -557,19 +928,32 @@ function hjemScreen(){
   const saved = sumSaved(rec);
   const dateLabel = now.toLocaleDateString('nb-NO', {weekday:'long', day:'numeric', month:'long'}).replace(/^./, c => c.toUpperCase());
   const hour = now.getHours();
-  const greeting = hour < 10 ? 'God morgen.' : hour < 18 ? 'God dag.' : 'God kveld.';
+  const greeting = (hour < 10 ? 'God morgen' : hour < 18 ? 'God dag' : 'God kveld')
+    + (P.name ? ', ' + esc(P.name) : '') + '.';
   const expList = rec.expenses.slice(-4).reverse();
 
   const habitRows = habs.map(h => {
     const on = !!rec.done[h.id];
     const stk = streakBefore(h.id);
-    const sub = (on && stk) ? (stk+1) + ' dager på rad' : h.sub;
-    return `<button class="list-row lg" data-act="toggleHabit" data-arg="${h.id}">
+    const sub = (on && stk) ? (stk+1) + ' dager på rad' : esc(h.sub);
+    return `<button class="list-row lg" data-act="toggleHabit" data-arg="${esc(h.id)}">
       <span class="check lg${on ? ' on' : ''}">${on ? '✓' : ''}</span>
-      <span class="grow"><span class="row-name lg" style="color:${on ? 'var(--ink)' : 'var(--mut)'}">${h.name}</span><span class="row-sub">${sub}</span></span>
+      <span class="grow"><span class="row-name lg" style="color:${on ? 'var(--ink)' : 'var(--mut)'}">${esc(h.name)}</span><span class="row-sub">${sub}</span></span>
       <span class="vote">${on ? '+1 stemme' : ''}</span>
     </button>`;
   }).join('');
+
+  const goalBlock = (P.goal && P.goal.name && P.goal.target) ? (() => {
+    const total = totalSavedAllTime();
+    const pct = goalPct();
+    return `<button class="goal-card" data-act="goInnstillinger">
+      <div class="panel-head"><span class="kicker" style="color:var(--sage)">Sparemål</span><span class="goal-side">${pct >= 100 ? 'Nådd!' : Math.floor(pct) + ' %'}</span></div>
+      <div class="goal-name">${esc(P.goal.name)}</div>
+      ${progressBar(pct)}
+      <div class="goal-nums"><span>${fmt(total)} kr spart</span><span>${fmt(P.goal.target)} kr</span></div>
+      ${pct >= 100 ? '<div class="goal-done">Målet er nådd. Det du ikke ser, vokste.</div>' : ''}
+    </button>`;
+  })() : '';
 
   const expenseBlock = expList.length
     ? `<div class="exp-card">${expList.map(e =>
@@ -581,7 +965,7 @@ function hjemScreen(){
     ? `<div class="saved-card">
         <div style="flex:1">
           <div class="t">Spart i dag: ${fmt(saved)} kr</div>
-          <div class="s">Som månedlig vane blir det ~${fmt(projMonthly(saved,10))} kr på 10 år (${RATE_LABEL})</div>
+          <div class="s">Som månedlig vane blir det ~${fmt(projMonthly(saved,10))} kr på 10 år (${rateLabel()})</div>
         </div>
         <svg width="54" height="30" viewBox="0 0 54 30" aria-hidden="true"><path d="M2 27 C 20 26, 34 22, 52 3" fill="none" stroke="#5d7a63" stroke-width="2" stroke-linecap="round"></path></svg>
       </div>`
@@ -591,14 +975,18 @@ function hjemScreen(){
       </button>`;
 
   return `<div class="scroll">
-    <div class="top-row"><span class="date-label">${dateLabel}</span><span class="brand">Vekst</span></div>
+    <div class="top-row"><span class="date-label">${dateLabel}</span><span class="brand-row"><span class="brand">Vekst</span>${gearBtn()}</span></div>
     <h1 class="h-page">${greeting}</h1>
-    <p class="ident-line">Du bygger: <em>${identityLine()}</em></p>
+    <p class="ident-line">Du bygger: <em>${esc(identityLine())}</em></p>
+    ${P.why ? `<p class="why-line">«${esc(P.why)}»</p>` : ''}
     <div class="sec"><span class="kicker">Dagens stemmer</span><span class="count">${doneCount} av ${habs.length}</span></div>
-    <div class="list-card mt10">${habitRows}</div>
+    ${habs.length
+      ? `<div class="list-card mt10">${habitRows}</div>`
+      : `<button class="empty-dash" data-act="goInnstillinger">Ingen aktive vaner — legg til under innstillinger</button>`}
     <div class="sec"><span class="kicker">Dagens forbruk</span><span class="amt">${fmt(spent)} kr</span></div>
     ${expenseBlock}
     ${savedBlock}
+    ${goalBlock}
     <p class="quote">«Hver liten handling er en stemme på den du ønsker å bli.»<br><small>— fritt etter James Clear</small></p>
   </div>`;
 }
@@ -619,14 +1007,18 @@ function loggScreen(){
     </div>`;
   } else {
     const t = S.lastAvoided;
+    const temps = activeTemps();
+    const tempList = temps.length
+      ? `<div class="list-card">${temps.map(x =>
+          `<button class="list-row lg" data-act="logAvoid" data-arg="${esc(x.id)}">
+            <span class="grow"><span class="row-name">Droppet ${esc(x.name.toLowerCase())}</span><span class="row-sub">→ ${fmt(projMonthly(x.amount,10))} kr om 10 år som månedlig vane</span></span>
+            <span class="plus">+${x.amount}</span>
+          </button>`).join('')}
+        </div>`
+      : `<button class="empty-dash" data-act="goInnstillinger">Ingen fristelser valgt — legg til under innstillinger</button>`;
     body = `<div class="valg">
       <p class="desc">Var du nær ved å bruke penger — men lot være? Det er også en stemme. Før den her.</p>
-      <div class="list-card">${TEMPS.map(x =>
-        `<button class="list-row lg" data-act="logAvoid" data-arg="${x.id}">
-          <span class="grow"><span class="row-name">Droppet ${x.name.toLowerCase()}</span><span class="row-sub">→ ${fmt(projMonthly(x.amount,10))} kr om 10 år som månedlig vane</span></span>
-          <span class="plus">+${x.amount}</span>
-        </button>`).join('')}
-      </div>
+      ${tempList}
       ${t ? `<div class="confirm">
         <div class="t">+${t.amount} kr ført som spart</div>
         <div class="s">Gjort hver måned i 10 år: ~${fmt(projMonthly(t.amount,10))} kr. Det du ikke ser, vokser.</div>
@@ -662,7 +1054,7 @@ function innsiktScreen(){
         ? 'background:var(--sage);opacity:' + (0.45 + i*0.09).toFixed(2)
         : 'border:1.5px solid #e2dccd'}"></span>`;
     }).join('');
-    return `<div class="vg-row" role="img" aria-label="${h.name}: ${done7} av 7 dager"><div class="vg-name">${h.name}</div><div class="vg-cells" aria-hidden="true">${cells}</div></div>`;
+    return `<div class="vg-row" role="img" aria-label="${esc(h.name)}: ${done7} av 7 dager"><div class="vg-name">${esc(h.name)}</div><div class="vg-cells" aria-hidden="true">${cells}</div></div>`;
   }).join('');
   const dayLabels = days7.map(d => `<span class="vg-day">${DAY_NAMES[d.getDay()]}</span>`).join('');
 
@@ -697,20 +1089,39 @@ function innsiktScreen(){
   let compound;
   if (paceM > 0){
     const pts = [];
-    for (let yr = 0; yr <= 10; yr++) pts.push(paceM*12*(Math.pow(1+RATE,yr)-1)/RATE);
+    for (let yr = 0; yr <= 10; yr++) pts.push(paceM*12*(Math.pow(1+rate(),yr)-1)/rate());
     const maxP = pts[10] || 1;
     const xy = pts.map((v,i) => [8 + i*28.4, 84 - (v/maxP)*72]);
     const curvePath = 'M' + xy.map(p => p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L ');
     const curveFill = curvePath + ' L 292 84 L 8 84 Z';
-    compound = `<div class="pace-text">I dette tempoet sparer du <b>${fmt(paceM)} kr/mnd</b>. Med ${RATE_LABEL} avkastning blir det:</div>
+    compound = `<div class="pace-text">I dette tempoet sparer du <b>${fmt(paceM)} kr/mnd</b>. Med ${rateLabel()} avkastning blir det:</div>
       <svg width="100%" height="92" viewBox="0 0 300 92" preserveAspectRatio="none" style="margin-top:10px;display:block" aria-hidden="true"><path d="${curveFill}" fill="#dfe6d8"></path><path d="${curvePath}" fill="none" stroke="#3d5a45" stroke-width="2" stroke-linecap="round"></path></svg>
       <div class="projrow"><span>1 år<br><b>${fmt(projMonthly(paceM,1))} kr</b></span><span class="mid">5 år<br><b>${fmt(projMonthly(paceM,5))} kr</b></span><span class="end">10 år<br><b>${fmt(projMonthly(paceM,10))} kr</b></span></div>`;
   } else {
-    compound = `<div class="pace-text">Før et bevisst valg under <b>+</b>, så ser du hva sparetempoet ditt vokser til med ${RATE_LABEL} avkastning.</div>`;
+    compound = `<div class="pace-text">Før et bevisst valg under <b>+</b>, så ser du hva sparetempoet ditt vokser til med ${rateLabel()} avkastning.</div>`;
   }
 
+  const goalPanel = (P.goal && P.goal.name && P.goal.target) ? (() => {
+    const total = totalSavedAllTime();
+    const pct = goalPct();
+    const remaining = Math.max(0, P.goal.target - total);
+    let eta = '';
+    if (pct >= 100) eta = 'Målet er nådd. Det du ikke ser, vokste.';
+    else if (paceM > 0 && remaining > 0){
+      const months = Math.ceil(remaining / paceM);
+      eta = months > 60 ? 'I dette tempoet: over 5 år igjen — juster beløpene eller målet.'
+        : `I dette tempoet når du målet om ~${months} ${months === 1 ? 'måned' : 'måneder'}.`;
+    }
+    return `<div class="panel green">
+      <div class="panel-head"><span class="kicker" style="color:var(--sage)">Sparemål — ${esc(P.goal.name)}</span><span class="goal-side">${Math.floor(pct)} %</span></div>
+      <div style="margin-top:10px">${progressBar(pct)}</div>
+      <div class="goal-nums"><span>${fmt(total)} kr</span><span>${fmt(P.goal.target)} kr</span></div>
+      ${eta ? `<div class="pace-text" style="margin-top:8px">${eta}</div>` : ''}
+    </div>`;
+  })() : '';
+
   return `<div class="scroll">
-    <h1 class="h-page" style="margin:0">Innsikt</h1>
+    <div class="top-row" style="align-items:center"><h1 class="h-page" style="margin:0">Innsikt</h1>${gearBtn()}</div>
     <p style="margin:4px 0 0;font-size:13.5px;color:var(--mut)">Siste 7 dager</p>
     <div class="panel first">
       <div class="panel-head"><span class="kicker">Stemmer</span><span class="panel-side">${fmt(totalVotes)} totalt</span></div>
@@ -728,11 +1139,140 @@ function innsiktScreen(){
       <div class="kicker" style="color:var(--sage)">Rentes rente</div>
       ${compound}
     </div>
+    ${goalPanel}
     <p class="quote" style="margin-top:24px">«Rikdom er det du ikke ser — bilene som ikke ble kjøpt.»<br><small>— fritt etter Morgan Housel</small></p>
-    <p class="account-line">${SESSION
-      ? `Synkronisert som ${esc(SESSION.email || 'pålogget bruker')} · <button class="link-btn" data-act="logout">Logg ut</button>`
-      : `Data lagres kun på denne enheten · <button class="link-btn" data-act="goKonto">Logg inn for synk</button>`}</p>
   </div>`;
+}
+
+function habitEditForm(h){
+  // a habit may point at an identity that is no longer chosen — keep it rather than
+  // silently reassigning to whatever happens to be first in the list
+  const known = h && h.identId && P.idents.some(o => o.id === h.identId);
+  const keepOpt = (h && !known)
+    ? `<option value="${esc(h.identId || '')}" selected>${h.identId ? 'Behold nåværende identitet' : 'Ingen identitet'}</option>` : '';
+  const opts = keepOpt + P.idents.map(o =>
+    `<option value="${esc(o.id)}"${known && h.identId === o.id ? ' selected' : ''}>${esc(o.label)}</option>`).join('');
+  return `<div class="fields" style="margin-top:4px">
+    <input class="field" id="edit-habit-name" placeholder="Hva vil du gjøre?" maxlength="${LIMITS.habitName}" value="${h ? esc(h.name) : ''}">
+    <input class="field" id="edit-habit-sub" placeholder="Når? F.eks. «etter frokost»" maxlength="${LIMITS.habitSub}" value="${h ? esc(h.sub) : ''}">
+    ${P.idents.length ? `<select class="field" id="edit-habit-ident">${opts}</select>` : ''}
+    <div class="form-row">
+      <button class="btn-mini" data-act="saveHabit">Lagre</button>
+      <button class="btn-ghost" data-act="cancelEdit">Avbryt</button>
+    </div>
+  </div>`;
+}
+
+function innstillingerScreen(){
+  const editing = S.edit;
+
+  const habitRows = activeHabits().map(h => {
+    if (editing && editing.type === 'habit' && editing.id === h.id)
+      return `<div class="list-row lg" style="display:block">${habitEditForm(h)}</div>`;
+    const io = h.identId ? identById(h.identId) : null;
+    return `<div class="list-row lg">
+      <span class="grow"><span class="row-name">${esc(h.name)}</span><span class="row-sub">${esc(h.sub)}${io ? ' · ' + esc(io.label) : ''}</span></span>
+      <span class="row-actions">
+        <button class="link-btn" data-act="editHabit" data-arg="${esc(h.id)}">Endre</button>
+        <button class="link-btn" data-act="archiveHabit" data-arg="${esc(h.id)}">Arkiver</button>
+      </span>
+    </div>`;
+  }).join('');
+  const newHabitBlock = (editing && editing.type === 'habit' && editing.id === null)
+    ? `<div class="list-card" style="margin-top:10px"><div class="list-row lg" style="display:block">${habitEditForm(null)}</div></div>`
+    : `<button class="empty-dash" data-act="newHabit">＋ Ny vane</button>`;
+  const archived = P.habits.filter(h => h.archived);
+  const archivedBlock = archived.length ? `
+    <button class="link-btn" style="margin-top:12px" data-act="toggleArchived">Arkiverte vaner (${archived.length}) ${S.showArchived ? '▲' : '▼'}</button>
+    ${S.showArchived ? `<div class="list-card" style="margin-top:8px">${archived.map(h =>
+      `<div class="list-row arch">
+        <span class="grow"><span class="row-name">${esc(h.name)}</span><span class="row-sub">${esc(h.sub)}</span></span>
+        <span class="row-actions">
+          <button class="link-btn" data-act="restoreHabit" data-arg="${esc(h.id)}">Gjenopprett</button>
+          ${habitHasHistory(h.id) ? '' : `<button class="link-btn" data-act="deleteHabit" data-arg="${esc(h.id)}">Slett</button>`}
+        </span>
+      </div>`).join('')}</div>
+    <p class="set-desc">Historikken beholdes når du arkiverer.</p>` : ''}` : '';
+
+  const tempRows = P.temps.map(t =>
+    `<div class="list-row lg" style="padding-right:10px">
+      <span class="grow"><span class="row-name">${esc(t.name)}</span></span>
+      <input class="field field-amt" type="number" inputmode="numeric" min="1" max="${LIMITS.amountMax}"
+        data-field="tempAmount" data-id="${esc(t.id)}" value="${t.amount}" aria-label="Beløp for ${esc(t.name)}">
+      <button class="link-btn" data-act="delTemp" data-arg="${esc(t.id)}">Fjern</button>
+    </div>`).join('');
+
+  const g = P.goal || {name:'', target:''};
+  const goalPreview = (P.goal && P.goal.name && P.goal.target)
+    ? `<div style="margin-top:12px">${progressBar(goalPct())}</div>
+       <div class="goal-nums"><span>${fmt(totalSavedAllTime())} kr spart</span><span>${fmt(P.goal.target)} kr</span></div>
+       <button class="link-btn" style="margin-top:8px" data-act="clearGoal">Fjern mål</button>` : '';
+
+  const konto = SESSION
+    ? `<p class="set-desc" style="margin:0 0 10px">Synkronisert som <b>${esc(SESSION.email || 'pålogget bruker')}</b>. Data lagres trygt i skyen og følger kontoen din.</p>
+       <button class="btn-ghost" style="padding:10px 0" data-act="logout">Logg ut</button>`
+    : `<p class="set-desc" style="margin:0 0 10px">Data lagres kun på denne enheten. Logg inn for å synkronisere mellom enheter.</p>
+       <button class="btn-dark" style="padding:13px" data-act="goKonto">Logg inn for synk</button>`;
+
+  return `<div class="logg-head">
+      <h1>Innstillinger</h1>
+      <button class="close" data-act="goHjem" aria-label="Lukk">✕</button>
+    </div>
+    <div class="scroll" style="padding-top:16px">
+      <div class="panel first">
+        <span class="kicker">Profil</span>
+        <div class="fields" style="margin-top:10px">
+          <input class="field" data-field="name" value="${esc(P.name)}" placeholder="Fornavn" maxlength="${LIMITS.name}" autocomplete="given-name">
+          <input class="field" data-field="why" value="${esc(P.why)}" placeholder="Hvorfor gjør du dette?" maxlength="${LIMITS.why}">
+        </div>
+      </div>
+      <div class="panel">
+        <span class="kicker">Hvem du vil bli</span>
+        <div style="margin-top:12px">${identChips()}</div>
+      </div>
+      <div class="panel">
+        <span class="kicker">Vaner</span>
+        <div class="list-card" style="margin-top:12px">${habitRows || ''}</div>
+        ${newHabitBlock}
+        ${archivedBlock}
+      </div>
+      <div class="panel">
+        <span class="kicker">Fristelser</span>
+        <div class="list-card" style="margin-top:12px">${tempRows || ''}</div>
+        <div class="form-row" style="margin-top:10px">
+          <input class="field" id="temp-draft-name" placeholder="Egen fristelse" maxlength="${LIMITS.tempName}">
+          <input class="field field-amt" id="temp-draft-amount" type="text" inputmode="numeric" placeholder="kr">
+          <button class="btn-mini" data-act="addTemp">Legg til</button>
+        </div>
+      </div>
+      <div class="panel">
+        <span class="kicker">Sparemål</span>
+        <div class="fields" style="margin-top:10px">
+          <input class="field" data-field="goalName" value="${esc(g.name)}" placeholder="Hva sparer du til?" maxlength="${LIMITS.goalName}">
+          <input class="field" data-field="goalTarget" type="text" inputmode="numeric" value="${g.target || ''}" placeholder="Målbeløp i kr">
+        </div>
+        ${goalPreview}
+      </div>
+      <div class="panel">
+        <span class="kicker">Avkastning</span>
+        <div class="form-row" style="margin-top:10px">
+          <input class="field field-amt" data-field="ratePct" type="text" inputmode="decimal" value="${String(+(rate()*100).toFixed(2)).replace('.', ',')}" aria-label="Årlig avkastning i prosent">
+          <span class="row-side">% forventet årlig avkastning</span>
+        </div>
+        <p class="set-desc">Brukes i alle fremskrivinger. Standard: 7 %.</p>
+      </div>
+      <div class="panel">
+        <span class="kicker">Konto</span>
+        <div style="margin-top:10px">${konto}</div>
+      </div>
+      <div class="panel">
+        <span class="kicker" style="color:#a1543f">Fare</span>
+        <button class="btn-danger${S.confirmReset ? ' arm' : ''}" style="margin-top:12px" data-act="resetAll">
+          ${S.confirmReset ? 'Trykk igjen for å slette alt' : 'Start på nytt'}
+        </button>
+        <p class="set-desc">Sletter vaner, mål og all historikk — også på andre enheter hvis du er pålogget.</p>
+      </div>
+    </div>`;
 }
 
 function tabbar(){
@@ -756,23 +1296,38 @@ function render(){
   const scroller = anim ? null : view.querySelector('.scroll,.valg,.kjop');
   const scrollPos = scroller ? scroller.scrollTop : 0;
   const ae = document.activeElement;
-  const focusKey = (!anim && ae && ae.dataset && ae.dataset.act)
-    ? {act: ae.dataset.act, arg: ae.dataset.arg} : null;
+  const focusKey = (!anim && ae && ae.dataset && (ae.dataset.act || ae.dataset.field))
+    ? {attr: ae.dataset.act ? 'act' : 'field', val: ae.dataset.act || ae.dataset.field,
+       arg: ae.dataset.arg, id: ae.dataset.id} : null;
+  // a re-render (background pull, timers) must never eat in-progress typing:
+  // commit the focused [data-field] first, and carry draft inputs across the swap
+  if (!anim && ae && ae.dataset && ae.dataset.field && fields[ae.dataset.field]){
+    fields[ae.dataset.field](ae.value, ae.dataset.id);
+  }
+  const drafts = {};
+  if (!anim){
+    view.querySelectorAll('input[id], select[id]').forEach(el => { drafts[el.id] = el.value; });
+  }
   let html;
   if (S.screen === 'onboarding') html = obScreen();
   else if (S.screen === 'konto') html = kontoScreen();
   else if (S.screen === 'hjem') html = hjemScreen();
   else if (S.screen === 'logg') html = loggScreen();
+  else if (S.screen === 'innstillinger') html = innstillingerScreen();
   else html = innsiktScreen();
   const tabs = (S.screen === 'hjem' || S.screen === 'innsikt') ? tabbar() : '';
   view.innerHTML = `<div class="screen${anim ? ' anim' : ''}">${html}</div>${tabs}`;
   if (!anim){
+    for (const id in drafts){
+      const el = document.getElementById(id);
+      if (el) el.value = drafts[id];   // the user's in-progress text always wins
+    }
     const s2 = view.querySelector('.scroll,.valg,.kjop');
     if (s2) s2.scrollTop = scrollPos;
     if (focusKey){
-      const sel = focusKey.arg != null
-        ? `[data-act="${focusKey.act}"][data-arg="${focusKey.arg}"]`
-        : `[data-act="${focusKey.act}"]`;
+      let sel = `[data-${focusKey.attr}="${focusKey.val}"]`;
+      if (focusKey.arg != null) sel += `[data-arg="${focusKey.arg}"]`;
+      if (focusKey.id != null) sel += `[data-id="${focusKey.id}"]`;
       const el = view.querySelector(sel);
       if (el) el.focus({preventScroll: true});
     }
@@ -782,25 +1337,144 @@ function render(){
 /* ---------- actions ---------- */
 const acts = {
   obNext(){
-    if (S.obStep === 2 && !HABITS.some(h => P.habitSel[h.id])){ flash('Velg minst én vane først'); return; }
-    S.obStep = Math.min(3, S.obStep + 1); render();
+    commitObInputs();
+    if (S.obStep === 4 && !activeHabits().length){ flash('Velg minst én vane først'); return; }
+    S.obStep = Math.min(OB_LAST, S.obStep + 1); render();
   },
-  obBack(){ S.obStep = Math.max(0, S.obStep - 1); render(); },
-  pickIdent(id){ P.identSel[id] = !P.identSel[id]; save(); render(); },
-  pickHabit(id){ P.habitSel[id] = !P.habitSel[id]; save(); render(); },
-  pickTemp(id){ P.tempSel[id] = !P.tempSel[id]; save(); render(); },
+  obBack(){ commitObInputs(); S.obStep = Math.max(0, S.obStep - 1); render(); },
+  pickIdent(id){
+    const i = P.idents.findIndex(o => o.id === id);
+    if (i >= 0) P.idents.splice(i, 1);
+    else {
+      const bank = IDENT_BANK.find(o => o.id === id);
+      if (bank) P.idents.push({id: bank.id, label: bank.label});
+    }
+    save(); render();
+  },
+  addIdent(){
+    const el = document.getElementById('ident-draft');
+    const label = capStr(el && el.value, LIMITS.ident);
+    if (!label){ flash('Skriv inn en identitet først'); return; }
+    if (P.idents.some(o => o.label.toLowerCase() === label.toLowerCase())){ flash('Den har du allerede'); return; }
+    P.idents.push({id: uid(), label, custom: true});
+    if (el) el.value = '';
+    save(); render();
+  },
+  pickHabitSug(arg){
+    const sep = arg.indexOf(':');
+    const identId = arg.slice(0, sep), bankId = arg.slice(sep + 1);
+    const cur = habitById(bankId);
+    if (cur){
+      if (cur.archived) delete cur.archived;                    // re-activate
+      else if (habitHasHistory(cur.id)) cur.archived = true;    // history survives
+      else P.habits.splice(P.habits.indexOf(cur), 1);
+    } else {
+      const bank = (HABIT_BANK[identId] || []).find(h => h.id === bankId);
+      if (bank) P.habits.push({id: bank.id, name: bank.name, sub: bank.sub, identId});
+    }
+    save(); render();
+  },
+  addHabit(){
+    const nameEl = document.getElementById('habit-draft-name');
+    const subEl = document.getElementById('habit-draft-sub');
+    const name = capStr(nameEl && nameEl.value, LIMITS.habitName);
+    if (!name){ flash('Gi vanen et navn'); return; }
+    const sub = capStr(subEl && subEl.value, LIMITS.habitSub);
+    const identEl = document.getElementById('habit-draft-ident');
+    P.habits.push({id: uid(), name, sub,
+      identId: identEl ? identEl.value : (P.idents[0] ? P.idents[0].id : ''), custom: true});
+    if (nameEl) nameEl.value = '';
+    if (subEl) subEl.value = '';
+    save(); render();
+  },
+  pickTempSug(id){
+    const i = P.temps.findIndex(t => t.id === id);
+    if (i >= 0) P.temps.splice(i, 1);
+    else {
+      const bank = TEMP_BANK.find(t => t.id === id);
+      if (bank) P.temps.push({id: bank.id, name: bank.name, amount: bank.amount});
+    }
+    save(); render();
+  },
+  addTemp(){
+    const nameEl = document.getElementById('temp-draft-name');
+    const amtEl = document.getElementById('temp-draft-amount');
+    const name = capStr(nameEl && nameEl.value, LIMITS.tempName);
+    const amount = capAmt(amtEl && amtEl.value, LIMITS.amountMax);
+    if (!name || !amount){ flash('Fyll inn navn og beløp'); return; }
+    P.temps.push({id: uid(), name, amount, custom: true});
+    if (nameEl) nameEl.value = '';
+    if (amtEl) amtEl.value = '';
+    save(); render();
+  },
+  delTemp(id){
+    const i = P.temps.findIndex(t => t.id === id);
+    if (i >= 0){ P.temps.splice(i, 1); save(); render(); }
+  },
   obFinish(){
-    if (!HABITS.some(h => P.habitSel[h.id])){ flash('Velg minst én vane først'); return; }
+    commitObInputs();
+    if (!activeHabits().length){ flash('Velg minst én vane først'); S.obStep = 4; render(); return; }
+    if (P.goal && !(P.goal.name && P.goal.target)) P.goal = null;
     P.obDone = true; save();
     S.screen = 'hjem'; render();
-    flash('Velkommen. Første stemme venter.');
+    flash('Velkommen' + (P.name ? ', ' + P.name : '') + '. Første stemme venter.');
   },
   toggleHabit(id){
     const rec = ensureDay(todayKey());
     const was = !!rec.done[id];
     if (was) delete rec.done[id]; else rec.done[id] = true;
     save(); render();
-    if (!was) flash('En stemme på: ' + identityShort());
+    if (!was) flash('En stemme på: ' + voteIdentityFor(id));
+  },
+  goInnstillinger(){
+    S.screen = 'innstillinger'; S.edit = null; S.confirmReset = false;
+    clearTimeout(S._resetTimer); render();
+  },
+  editHabit(id){ S.edit = {type: 'habit', id}; render(); },
+  newHabit(){ S.edit = {type: 'habit', id: null}; render(); },
+  cancelEdit(){ S.edit = null; render(); },
+  saveHabit(){
+    const name = capStr((document.getElementById('edit-habit-name') || {}).value, LIMITS.habitName);
+    if (!name){ flash('Gi vanen et navn'); return; }
+    const sub = capStr((document.getElementById('edit-habit-sub') || {}).value, LIMITS.habitSub);
+    const identEl = document.getElementById('edit-habit-ident');
+    const identId = identEl ? identEl.value : '';
+    if (S.edit && S.edit.id){
+      const h = habitById(S.edit.id);
+      if (h){ h.name = name; h.sub = sub; h.identId = identId; }
+    } else {
+      P.habits.push({id: uid(), name, sub, identId, custom: true});
+    }
+    S.edit = null; save(); render();
+  },
+  archiveHabit(id){ const h = habitById(id); if (h){ h.archived = true; save(); render(); } },
+  restoreHabit(id){ const h = habitById(id); if (h){ delete h.archived; save(); render(); } },
+  deleteHabit(id){
+    const h = habitById(id);
+    if (!h || habitHasHistory(id)) return;
+    P.habits.splice(P.habits.indexOf(h), 1); save(); render();
+  },
+  toggleArchived(){ S.showArchived = !S.showArchived; render(); },
+  clearGoal(){ P.goal = null; save(); render(); },
+  resetAll(){
+    if (!S.confirmReset){
+      S.confirmReset = true; render();
+      clearTimeout(S._resetTimer);
+      S._resetTimer = setTimeout(() => {
+        S.confirmReset = false;
+        if (S.screen === 'innstillinger') render();
+      }, 4000);
+      return;
+    }
+    clearTimeout(S._resetTimer);
+    const owner = P.owner;
+    resetLocal();
+    if (SESSION) P.owner = owner || SESSION.user_id;
+    P.resetAt = Date.now();       // reset epoch: merges on every device drop older days
+    save();                       // stamps ts and pushes the wipe to the cloud
+    S.confirmReset = false; S.edit = null;
+    S.screen = 'onboarding'; S.obStep = 0; render();
+    flash('Alt er nullstilt');
   },
   goHjem(){ S.screen = 'hjem'; render(); },
   goLogg(){ S.screen = 'logg'; S.logTab = 'kjop'; S.amountStr = ''; S.lastAvoided = null; render(); },
@@ -825,7 +1499,7 @@ const acts = {
     flash('Ført: ' + fmt(v) + ' kr · ' + S.cat);
   },
   logAvoid(id){
-    const t = TEMPS.find(x => x.id === id);
+    const t = P.temps.find(x => x.id === id);
     if (!t) return;
     const rec = ensureDay(todayKey());
     rec.avoided.push({name: t.name, amount: t.amount});
@@ -833,7 +1507,7 @@ const acts = {
     S.lastAvoided = t; render();
     flash('+' + t.amount + ' kr til fremtiden');
   },
-  goKonto(){ S.screen = 'konto'; render(); },
+  goKonto(){ S.kontoFrom = S.screen; S.screen = 'konto'; render(); },
   login(){ authAction(async (email, pw) => {
     await signIn(email, pw);
     adoptOwner();
@@ -848,7 +1522,8 @@ const acts = {
   }); },
   skipLogin(){
     if (!P.obDone){ try { localStorage.setItem('vekst-local-only', '1'); } catch(e) {} }
-    S.screen = P.obDone ? 'hjem' : 'onboarding'; S.obStep = 0;
+    S.screen = P.obDone ? (S.kontoFrom === 'innstillinger' ? 'innstillinger' : 'hjem') : 'onboarding';
+    S.obStep = 0;
     render();
   },
   logout(){
@@ -887,6 +1562,51 @@ function authAction(fn){
     .finally(() => { authBusy = false; });
 }
 
+/* text/number inputs: one delegated change-listener into a fields table.
+   NEVER render() here — blur fires change, and a re-render mid-blur destroys
+   the button the user's finger is about to hit. */
+const fields = {
+  name(v){ P.name = capStr(v, LIMITS.name); save(); },
+  why(v){ P.why = capStr(v, LIMITS.why); save(); },
+  goalName(v){
+    const name = capStr(v, LIMITS.goalName);
+    P.goal = Object.assign({name: '', target: 0}, P.goal || {}, {name});
+    if (!P.goal.name && !P.goal.target) P.goal = null;
+    save();
+  },
+  goalTarget(v){
+    const target = capAmt(v, LIMITS.goalMax);
+    if (!target && String(v).trim()) flash('Ugyldig beløp — bruk bare tall');
+    P.goal = Object.assign({name: '', target: 0}, P.goal || {}, {target});
+    if (!P.goal.name && !P.goal.target) P.goal = null;
+    save();
+  },
+  ratePct(v){
+    const n = parseFloat(String(v).trim().replace(',', '.'));
+    if (isFinite(n) && n >= 0.1 && n <= 25) P.rate = n/100;
+    else if (String(v).trim()) flash('Avkastning må være mellom 0,1 og 25 %');
+    save();
+  },
+  tempAmount(v, id){
+    const t = P.temps.find(x => x.id === id);
+    const amount = capAmt(v, LIMITS.amountMax);
+    if (!amount && String(v).trim()) flash('Ugyldig beløp — bruk bare tall');
+    if (t && amount) t.amount = amount;
+    save();
+  },
+};
+document.addEventListener('change', e => {
+  const t = e.target;
+  const f = t && t.dataset ? t.dataset.field : null;
+  if (f && fields[f]) fields[f](t.value, t.dataset.id);
+});
+function commitObInputs(){
+  document.querySelectorAll('[data-field]').forEach(el => {
+    const f = fields[el.dataset.field];
+    if (f) f(el.value, el.dataset.id);
+  });
+}
+
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');
   if (!el) return;
@@ -896,12 +1616,12 @@ document.addEventListener('click', e => {
 
 document.addEventListener('keydown', e => {
   const tag = e.target && e.target.tagName;
-  if (tag === 'INPUT' || tag === 'TEXTAREA'){
-    // Enter/«retur» must not guess between Logg inn and Opprett konto:
-    // in the email field it moves on, in the password field it closes the keyboard
-    if (S.screen === 'konto' && e.key === 'Enter'){
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT'){
+    // Enter never guesses an action: in the email field it moves on,
+    // everywhere else it closes the keyboard (committing via change)
+    if (e.key === 'Enter'){
       e.preventDefault();
-      if (e.target.id === 'auth-email'){
+      if (S.screen === 'konto' && e.target.id === 'auth-email'){
         const pw = document.getElementById('auth-pw');
         if (pw) pw.focus();
       } else e.target.blur();

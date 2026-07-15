@@ -17,13 +17,22 @@ Appen åpner da i fullskjerm som en vanlig app, virker offline, og har eget ikon
 
 ## Hva appen gjør
 
-- **Onboarding** — velg identiteter («en som leser …»), startvaner og fristelser.
-- **Hjem** — huk av dagens vaner (hver er «en stemme» på den du vil bli, med ekte
-  dag-for-dag-strekker), se dagens forbruk og dagens sparte fristelser.
+- **Personlig onboarding** — fortell appen hvem du er: navn, hvorfor du er her,
+  identiteter (fra forslag eller helt egne), vaner knyttet til identitetene dine
+  (forslagsbank per identitet + egendefinerte med egen cue), fristelser med *dine*
+  beløp, og et sparemål («Hellas-tur — 15 000 kr»).
+- **Hjem** — hilser på deg med navn, viser «hvorfor»-setningen din, dagens vaner
+  (hver avhuking er «en stemme» på den identiteten vanen bygger, med ekte
+  dag-for-dag-strekker), dagens forbruk, dagens sparte fristelser og fremdriften
+  mot sparemålet ditt.
 - **Før inn (+)** — før et kjøp med talltastatur og kategori, eller før et «bevisst valg»:
   en fristelse du droppet, som bokføres som sparing.
 - **Innsikt** — stemme-rutenett og brukt/spart-søyler for de siste 7 dagene (ekte data),
-  og rentes rente-kurve: spartempoet ditt fremskrevet 1/5/10 år med 7 % avkastning.
+  rentes rente-kurve med din egen forventede avkastning, og «i dette tempoet når du
+  målet om ~N måneder».
+- **Innstillinger (⚙)** — rediger alt når som helst: profil, identiteter, vaner
+  (arkivering beholder historikken), fristelser og beløp, sparemål, avkastning,
+  konto — og «Start på nytt» hvis du vil begynne helt på nytt.
 
 ## Konto og synkronisering
 

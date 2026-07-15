@@ -1,7 +1,7 @@
 /* Vekst service worker — app-shell caching for offline use. */
 'use strict';
 
-const CACHE = 'vekst-b202607155s2l';
+const CACHE = 'vekst-b20260715vd30';
 const SHELL = ['./', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
