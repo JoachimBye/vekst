@@ -254,8 +254,9 @@ const S = {                       // ephemeral (per session)
   screen: P.obDone ? 'hjem' : 'onboarding',
   obStep: 0, logTab: 'kjop', amountStr: '', cat: 'Mat', lastAvoided: null,
 };
-function save(){
-  P.ts = Date.now();
+function save(opts){
+  // keepTs: persisting a pull/merge must not make this device look like the newest editor
+  if (!(opts && opts.keepTs)) P.ts = Date.now();
   try { localStorage.setItem(LS_KEY, JSON.stringify(P)); } catch(e) {}
   queuePush();
 }
@@ -296,10 +297,15 @@ async function authRequest(path, body){
     });
   } catch(e){ throw new Error('Ingen nettforbindelse'); }
   const j = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(friendlyAuthError(j.error_description || j.msg || j.message));
+  if (!res.ok){
+    const err = new Error(friendlyAuthError(j.error_description || j.msg || j.message));
+    err.status = res.status;
+    throw err;
+  }
   return j;
 }
 function adoptSession(j){
+  if (!j || !j.access_token || !j.refresh_token) throw new Error('Uventet svar fra innloggingen — prøv igjen');
   saveSession({
     access_token: j.access_token,
     refresh_token: j.refresh_token,
@@ -316,19 +322,30 @@ async function signUp(email, password){
 async function signIn(email, password){
   adoptSession(await authRequest('/auth/v1/token?grant_type=password', {email, password}));
 }
-function signOut(){ saveSession(null); }
+function signOut(){
+  // revoke server-side too, so the refresh token dies with the local session
+  if (SESSION && SESSION.access_token){
+    fetch(SUPA_URL + '/auth/v1/logout', {
+      method: 'POST',
+      headers: {apikey: SUPA_KEY, Authorization: 'Bearer ' + SESSION.access_token},
+    }).catch(() => {});
+  }
+  saveSession(null);
+}
 
 let refreshing = null;
 async function ensureToken(){
   if (!SESSION) return null;
+  // another tab may already have rotated the refresh token — always use the freshest stored one
+  const stored = loadSession();
+  if (stored && stored.refresh_token && stored.refresh_token !== SESSION.refresh_token) SESSION = stored;
   if (SESSION.expires_at - 60 > Date.now()/1000) return SESSION.access_token;
   if (!refreshing){
-    const rt = SESSION.refresh_token;
-    refreshing = authRequest('/auth/v1/token?grant_type=refresh_token', {refresh_token: rt})
+    refreshing = authRequest('/auth/v1/token?grant_type=refresh_token', {refresh_token: SESSION.refresh_token})
       .then(j => { adoptSession(j); return SESSION.access_token; })
       .catch(err => {
-        // network hiccups keep the session; a rejected refresh token ends it
-        if (!/nettforbindelse/i.test(err.message || '')) signOut();
+        // only an explicit rejection ends the session; 429/5xx/offline retry later
+        if (err && (err.status === 400 || err.status === 401 || err.status === 403)) signOut();
         return null;
       })
       .finally(() => { refreshing = null; });
@@ -360,13 +377,16 @@ async function pushState(){
   try {
     const tok = await ensureToken();
     if (!tok) return;
+    const body = JSON.stringify({user_id: SESSION.user_id, data: P, updated_at: new Date().toISOString()});
     await fetch(SUPA_URL + '/rest/v1/vekst_state', {
       method: 'POST',
       headers: {
         apikey: SUPA_KEY, Authorization: 'Bearer ' + tok,
         'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates',
       },
-      body: JSON.stringify({user_id: SESSION.user_id, data: P, updated_at: new Date().toISOString()}),
+      body,
+      // let an in-flight push survive the app being backgrounded (keepalive caps at ~64 KB)
+      keepalive: body.length < 60000,
     });
   } catch(e) { /* retried on next save / next launch */ }
 }
@@ -383,7 +403,7 @@ async function pullState(){
     rows = await res.json();
   } catch(e){ return; }
   if (rows.length && rows[0].data) mergeState(rows[0].data);
-  save(); // persist merge locally and push it back up
+  save({keepTs: true}); // persist merge locally and push it back up, without claiming to be newest
 }
 
 /* ---------- date helpers ---------- */
@@ -553,7 +573,7 @@ function hjemScreen(){
 
   const expenseBlock = expList.length
     ? `<div class="exp-card">${expList.map(e =>
-        `<div class="exp-row"><span>${e.name}<span class="exp-cat">&nbsp; ${e.cat}</span></span><span class="exp-amt">${fmt(e.amount)} kr</span></div>`).join('')}
+        `<div class="exp-row"><span>${esc(e.name)}<span class="exp-cat">&nbsp; ${esc(e.cat)}</span></span><span class="exp-amt">${fmt(e.amount)} kr</span></div>`).join('')}
       </div>`
     : `<button class="empty-dash" data-act="goLogg">Ingenting ført ennå — trykk + for å føre et kjøp</button>`;
 
@@ -877,7 +897,15 @@ document.addEventListener('click', e => {
 document.addEventListener('keydown', e => {
   const tag = e.target && e.target.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA'){
-    if (S.screen === 'konto' && e.key === 'Enter'){ e.preventDefault(); acts.login(); }
+    // Enter/«retur» must not guess between Logg inn and Opprett konto:
+    // in the email field it moves on, in the password field it closes the keyboard
+    if (S.screen === 'konto' && e.key === 'Enter'){
+      e.preventDefault();
+      if (e.target.id === 'auth-email'){
+        const pw = document.getElementById('auth-pw');
+        if (pw) pw.focus();
+      } else e.target.blur();
+    }
     return;
   }
   if (S.screen !== 'logg' || S.logTab !== 'kjop') return;
@@ -894,16 +922,36 @@ document.addEventListener('keydown', e => {
   }
 });
 
-// day rollover: re-render when a new day starts, whether the app was hidden or stayed visible,
-// so taps never act on a different day than the one on screen
+// day rollover + iOS standalone resume: the app is suspended, not reloaded, when backgrounded,
+// so on every return to the foreground we roll the day over and pick up changes from other devices
 let renderedDay = todayKey();
+let lastPull = 0;
+// keep the focused login field visible above the iOS keyboard
+document.addEventListener('focusin', e => {
+  if (e.target && e.target.classList && e.target.classList.contains('field')){
+    setTimeout(() => { try { e.target.scrollIntoView({block: 'center', behavior: 'smooth'}); } catch(err) {} }, 250);
+  }
+});
+
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && todayKey() !== renderedDay) render();
+  if (document.hidden){
+    // flush a pending debounced push before iOS freezes the page
+    if (pushTimer){ clearTimeout(pushTimer); pushTimer = null; pushState(); }
+    return;
+  }
+  if (todayKey() !== renderedDay) render();
+  if (SESSION && Date.now() - lastPull > 60000){
+    lastPull = Date.now();
+    pullState().then(() => render());
+  }
 });
 setInterval(() => { if (todayKey() !== renderedDay) render(); }, 60000);
 
 // flush pending sync when connectivity returns
 window.addEventListener('online', () => { queuePush(); });
+
+// another tab may sign in/out or rotate the token — adopt its session
+window.addEventListener('storage', e => { if (e.key === SESSION_KEY) SESSION = loadSession(); });
 
 // offline-capable app shell (requires https or localhost)
 if ('serviceWorker' in navigator &&
@@ -921,7 +969,7 @@ if (!P.obDone && !SESSION && !localOnly()) S.screen = 'konto';
 render();
 
 // pick up state saved from other devices, then re-render with fresh data
-if (SESSION){ adoptOwner(); pullState().then(() => render()); }
+if (SESSION){ adoptOwner(); lastPull = Date.now(); pullState().then(() => render()); }
 </script>
 </body>
 </html>
